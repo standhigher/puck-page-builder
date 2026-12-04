@@ -185,11 +185,14 @@ For example, `{ title: "Snowboard", variant_title: " Black / XL " }` becomes
 
 Ready-to-go Package Contents renders the title at 14px, followed by the optional
 description at 12px in fixed gray `#64748b`, then quantity and Reorder. Module
-text colors do not override the description's gray. Missing descriptions render
-no empty row. Branded and Sales also use the mapped description in their
-existing layouts. Item images, quantities, links, and shipment selection retain
-their existing behavior. These values remain transient Runtime data and do not
-require a PageDocument schema change.
+text colors do not override the description's gray. The variant stays on one
+line without wrapping, with an ellipsis when it exceeds the container width and
+no hover tooltip or native title hint. This is CSS truncation; the full text
+remains in the data. Missing descriptions render no empty row. Branded and Sales
+also use the mapped description in their existing layouts. Item images,
+quantities, links, and shipment selection retain their existing behavior. These
+values remain transient Runtime data and do not require a PageDocument schema
+change.
 
 ## Watermarks and data safety
 

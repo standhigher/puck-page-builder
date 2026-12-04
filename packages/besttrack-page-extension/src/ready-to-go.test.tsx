@@ -35,16 +35,19 @@ describe("Ready-to-go configured recommendations", () => {
 });
 
 describe("Package contents name", () => {
-  it.each(["#ffffff", "#000000"])("shows the variant below the title in smaller gray text on %s", (backgroundColor) => {
+  it.each(["#ffffff", "#000000"])("shows the variant in a smaller gray single line without a tooltip on %s", (backgroundColor) => {
+    const variant = "Black / Extra Large / Limited Edition / Winter Collection";
     render(<div style={readyToGoModuleStyle({ backgroundColor }, true)}>
-      <PackageContents items={[{ id: "snowboard", title: "Snowboard", description: "Black / XL", quantity: 2 }]} />
+      <PackageContents items={[{ id: "snowboard", title: "Snowboard", description: variant, quantity: 2 }]} />
     </div>);
 
     const title = screen.getByText("Snowboard", { selector: ".bt-package-name__text" });
-    const description = screen.getByText("Black / XL");
+    const description = screen.getByText(variant);
     expect(title).toHaveTextContent(/^Snowboard$/);
     expect(title).toHaveStyle({ fontSize: "14px" });
-    expect(description).toHaveStyle({ color: "#64748b", fontSize: "12px" });
+    expect(description).toHaveStyle({ color: "#64748b", fontSize: "12px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" });
+    expect(description).toHaveTextContent(variant);
+    expect(description).not.toHaveAttribute("title");
     expect(title.parentElement?.nextElementSibling).toBe(description);
     expect(description.nextElementSibling).toContainElement(screen.getByText("x2"));
     expect(screen.getByRole("tooltip", { hidden: true })).toHaveTextContent(/^Snowboard$/);

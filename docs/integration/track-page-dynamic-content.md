@@ -81,7 +81,7 @@ package_items[].variant_title → orderItems[].description（去除首尾空格�
 | `Snowboard` | 空字符串、纯空白、`null` 或字段缺失 | `Snowboard` | `undefined` |
 | `Default Title` | `Black` | `Default Title` | `Black` |
 
-Ready-to-go 的 `PackageContents` 继续使用现有组件结构，展示顺序为商品标题、可选规格、数量与 Reorder。标题为 **14px**；规格为 **12px**、固定灰色 **`#64748b`**，不随模块的黑白文本颜色切换。没有规格时不渲染描述段落，也不生成空行。商品标题的截断、悬停提示及图片替代文本只使用商品标题。
+Ready-to-go 的 `PackageContents` 继续使用现有组件结构，展示顺序为商品标题、可选规格、数量与 Reorder。标题为 **14px**；规格为 **12px**、固定灰色 **`#64748b`**，不随模块的黑白文本颜色切换。规格保持单行、不换行，超出容器宽度时显示省略号，不提供悬浮提示或原生 `title` 提示；仅通过 CSS 截断显示，完整文本仍保留在数据中。没有规格时不渲染描述段落，也不生成空行。商品标题的截断、悬停提示及图片替代文本只使用商品标题。
 
 三套模板共用这份商品映射，Branded / Sales 沿用各自已有的 `description` 展示布局。图片、数量、商品 ID 和 Reorder 地址的映射保持原有规则；切换包裹时商品标题、规格、图片、数量和链接一起更新，切回时从当前查询结果恢复，无需重新请求。
 

@@ -76,6 +76,15 @@ renders a compare-at value when it is greater than `amount`. Do not return a
 street address, phone number, email address, payment data, credentials or raw
 upstream payload.
 
+For the Shopify path using `mapShopifyTrackQueryResponse`, each
+`package_items[].title` maps unchanged to `title`, while `variant_title` is
+trimmed and mapped to the existing `description`. The description is
+`undefined` when `variant_title` is null or missing, or its trimmed value is
+empty or exactly `"Default Title"`. This hiding rule applies only to
+`variant_title`; upstream API field names remain unchanged. A custom `query`
+returning `TrackingPageOrderItem` should likewise provide separate `title` and
+`description` values when separate display is needed.
+
 For failures, return a stable, non-sensitive classification suitable for host
 telemetry (for example `invalid_query`, `unauthorized`, `rate_limited`,
 `unavailable`, or `upstream_failure`). The consumer UI shows a generic error;

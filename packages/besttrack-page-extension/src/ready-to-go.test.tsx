@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ReadyToGoRecommendationsBlock, ReadyToGoRuntimeProvider } from "./ready-to-go";
+import { readyToGoModuleStyle } from "./ready-to-go-module-style";
 import { PackageContents } from "./track-page-display";
 
 describe("Ready-to-go configured recommendations", () => {
@@ -34,6 +35,35 @@ describe("Ready-to-go configured recommendations", () => {
 });
 
 describe("Package contents name", () => {
+  it.each(["#ffffff", "#000000"])("shows the variant below the title in smaller gray text on %s", (backgroundColor) => {
+    render(<div style={readyToGoModuleStyle({ backgroundColor }, true)}>
+      <PackageContents items={[{ id: "snowboard", title: "Snowboard", description: "Black / XL", quantity: 2 }]} />
+    </div>);
+
+    const title = screen.getByText("Snowboard", { selector: ".bt-package-name__text" });
+    const description = screen.getByText("Black / XL");
+    expect(title).toHaveTextContent(/^Snowboard$/);
+    expect(title).toHaveStyle({ fontSize: "14px" });
+    expect(description).toHaveStyle({ color: "#64748b", fontSize: "12px" });
+    expect(title.parentElement?.nextElementSibling).toBe(description);
+    expect(description.nextElementSibling).toContainElement(screen.getByText("x2"));
+    expect(screen.getByRole("tooltip", { hidden: true })).toHaveTextContent(/^Snowboard$/);
+  });
+
+  it("removes the description row when the item has no variant", () => {
+    const item = { id: "snowboard", title: "Snowboard", quantity: 1 };
+    const { rerender } = render(<PackageContents items={[{ ...item, description: "Black / XL" }]} />);
+    expect(screen.getByText("Black / XL")).toBeInTheDocument();
+
+    rerender(<PackageContents items={[item]} />);
+
+    const title = screen.getByText("Snowboard", { selector: ".bt-package-name__text" });
+    const quantity = screen.getByText("x1");
+    expect(screen.queryByText("Black / XL")).not.toBeInTheDocument();
+    expect(title.parentElement?.nextElementSibling).toBe(quantity.parentElement);
+    expect(screen.getByRole("article").querySelectorAll("p")).toHaveLength(2);
+  });
+
   it("keeps the truncated name and exposes the full name in a hover tooltip", () => {
     const title = "Selling Plans Ski Wax - Special Selling Plans Ski Wax - Special";
     render(<PackageContents items={[{ id: "wax", title, quantity: 1 }]} />);

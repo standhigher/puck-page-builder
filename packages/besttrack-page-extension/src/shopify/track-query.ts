@@ -132,9 +132,11 @@ function toOrderItems(items: PackageItem[] | undefined): TrackingPageOrderItem[]
   return (items ?? []).map((item, index) => {
     const productId = (item.product_id ?? "").replace("gid://shopify/Product/", "");
     const href = resolveShopifyRecommendHref(undefined, productId);
+    const variantTitle = item.variant_title.trim();
     return {
       id: item.variant_id || item.product_id || `item-${index}`,
-      title: [item.title, item.variant_title].filter(Boolean).join(" - "),
+      title: item.title,
+      description: variantTitle && variantTitle !== "Default Title" ? variantTitle : undefined,
       quantity: item.quantity,
       imageUrl: item.image_url || undefined,
       ...(href ? { href } : {})

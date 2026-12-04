@@ -170,6 +170,27 @@ inside the scrollable query card; successful requests scroll the result into
 view. The package never stores tokens and never writes a query result into a
 `PageDocument`.
 
+## Order item titles and variants
+
+The Shopify query mapper keeps `package_items[].title` as the order item's
+`title` and maps `variant_title` to the existing `description` field after
+trimming whitespace. Empty, null, or omitted variants and the exact trimmed
+value `Default Title` produce no description. Product titles are preserved,
+including titles that contain `Default Title`; the filtering applies only to
+the variant. The backend field remains `variant_title`.
+
+For example, `{ title: "Snowboard", variant_title: " Black / XL " }` becomes
+`{ title: "Snowboard", description: "Black / XL" }`. Hosts using a custom
+`query` should return these separate display fields when they want this layout.
+
+Ready-to-go Package Contents renders the title at 14px, followed by the optional
+description at 12px in fixed gray `#64748b`, then quantity and Reorder. Module
+text colors do not override the description's gray. Missing descriptions render
+no empty row. Branded and Sales also use the mapped description in their
+existing layouts. Item images, quantities, links, and shipment selection retain
+their existing behavior. These values remain transient Runtime data and do not
+require a PageDocument schema change.
+
 ## Watermarks and data safety
 
 The optional `watermark` provider prop is a host override. Ready-to-go uses the

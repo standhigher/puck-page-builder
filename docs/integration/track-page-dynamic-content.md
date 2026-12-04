@@ -2,6 +2,8 @@
 
 本次修改针对 `@standhigher/besttrack-page-extension` 的 Ready-to-go 模板，补齐旧 Shopify Track Page 的广告位显示契约，并增加独立推荐商品加载入口。
 
+本页同时记录三套模板共用的 Shopify 商品规格映射，以及 Ready-to-go 包裹内容的规格展示样式。
+
 ## 改动范围
 
 ### 1. 新增广告数据类型
@@ -58,6 +60,32 @@ type TrackingPageRecommendationsQuery = () => Promise<TrackingPageRecommendation
 ```
 
 编辑器画布继续使用包内 preview fixture。商家选品快照可带 `{ amount, currencyCode }` 展示价，编辑器、预览和已配置的线上页面继续使用这份快照。宿主选品器需保存正确的价格最小货币单位与币种。未配置商品时，线上页面读取独立推荐接口的结果。本次仅适配货币符号，商品来源、顺序和价格优先级保持原有规则。
+
+### 4. 包裹商品标题与规格
+
+`mapShopifyTrackQueryResponse` 通过 `toOrderItems()` 将每个包裹的 `package_items` 转换为 `TrackingPageOrderItem`。后端继续使用 `variant_title`，前端复用现有 `description` 字段承载规格：
+
+```text
+package_items[].title         → orderItems[].title（原样保留）
+package_items[].variant_title → orderItems[].description（去除首尾空格并过滤默认规格）
+```
+
+接口入口先将 `variant_title` 的 `null` 和缺失值归一化为空字符串。映射时对规格执行 `trim()`，结果为空或精确等于 `Default Title` 时，`description` 为 `undefined`。隐藏规则只作用于 `variant_title`，不裁剪或过滤商品 `title`。
+
+| 后端 `title` | 后端 `variant_title` | 前端 `title` | 前端 `description` |
+| --- | --- | --- | --- |
+| `Snowboard` | `Black / XL` | `Snowboard` | `Black / XL` |
+| `Snowboard` | ` Black / XL ` | `Snowboard` | `Black / XL` |
+| `Snowboard` | `Default Title` | `Snowboard` | `undefined` |
+| `Snowboard` | ` Default Title ` | `Snowboard` | `undefined` |
+| `Snowboard` | 空字符串、纯空白、`null` 或字段缺失 | `Snowboard` | `undefined` |
+| `Default Title` | `Black` | `Default Title` | `Black` |
+
+Ready-to-go 的 `PackageContents` 继续使用现有组件结构，展示顺序为商品标题、可选规格、数量与 Reorder。标题为 **14px**；规格为 **12px**、固定灰色 **`#64748b`**，不随模块的黑白文本颜色切换。没有规格时不渲染描述段落，也不生成空行。商品标题的截断、悬停提示及图片替代文本只使用商品标题。
+
+三套模板共用这份商品映射，Branded / Sales 沿用各自已有的 `description` 展示布局。图片、数量、商品 ID 和 Reorder 地址的映射保持原有规则；切换包裹时商品标题、规格、图片、数量和链接一起更新，切回时从当前查询结果恢复，无需重新请求。
+
+宿主通过 `transport` 或 `mapShopifyTrackQueryResponse` 取得上述映射；自定义 `query` 返回展示模型时，应分别提供 `title` 与 `description`。这些字段只保存在 Runtime 查询结果中，无需新增 `variantTitle` 字段或迁移 `PageDocument`。
 
 ## 宿主接入要求
 
@@ -140,3 +168,6 @@ Ready-to-go、Branded、Sales 的推荐卡片共用该显示规则。符号缺�
 
 - 查询成功后广告图片和跳转地址正确渲染。
 - 没有 `ad` 时线上和编辑器广告位都保持隐藏。
+- 商品规格独立映射，普通规格、首尾空格、`Default Title`、空字符串、纯空白、`null` 和字段缺失均符合上述规则，商品标题原样保留。
+- Ready-to-go 规格在黑白模块背景下均保持灰色 12px，标题为 14px；没有规格时不生成描述行。
+- 多包裹切换与恢复时，规格、图片、数量和 Reorder 地址同步变化，且不会重复查询。

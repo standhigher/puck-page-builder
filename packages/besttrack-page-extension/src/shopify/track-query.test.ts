@@ -15,7 +15,7 @@ import {
   withShopifyTrackCacheBust
 } from "./track-query";
 import { formatEstimatedDelivery, shouldShowEstimatedDelivery, trackingResultScrollOffset } from "./timeline";
-import type { TrackMilestone } from "./types";
+import type { PackageItem, TrackMilestone } from "./types";
 
 const transitMilestone: TrackMilestone = {
   tracking_number: "BT-2048",
@@ -87,13 +87,74 @@ describe("Shopify Track Page query helpers", () => {
     expect(result.destination).not.toContain("Secret Street");
     expect(result.ad).toEqual({ imageUrl: "https://cdn.example.test/promo.png", href: "https://shop.example.test/promo" });
     expect(result.orderItems?.[0]).toMatchObject({
-      title: "Tote - Black",
+      id: "gid://shopify/ProductVariant/1",
+      title: "Tote",
+      description: "Black",
       quantity: 1,
+      imageUrl: "https://cdn.example.test/tote.png",
       href: `${window.location.origin}/products/1`
     });
     expect(result.progress?.map((step) => step.state)).toEqual(["complete", "complete", "current", "upcoming", "upcoming"]);
     expect(result.events?.[0]?.title).toContain("Accepted at the hub");
     expect(result.estimatedDelivery).toBe(formatEstimatedDelivery(transitMilestone.estimated_delivery, "EN")?.dateText);
+  });
+
+  it.each([
+    ["Black / XL", "Black / XL"],
+    [" Black / XL ", "Black / XL"],
+    ["Default Title", undefined],
+    [" Default Title ", undefined],
+    ["", undefined],
+    ["   ", undefined],
+    [null, undefined],
+    [undefined, undefined]
+  ])("maps variant_title %j to a separate description", (variantTitle, description) => {
+    const item = {
+      product_id: "gid://shopify/Product/1",
+      variant_id: "gid://shopify/ProductVariant/1",
+      title: "Snowboard",
+      quantity: 2,
+      image_url: "https://cdn.example.test/snowboard.png",
+      ...(variantTitle === undefined ? {} : { variant_title: variantTitle })
+    } as PackageItem;
+    const result = mapShopifyTrackQueryResponse({
+      code: 0,
+      data: {
+        order_number: "#2048",
+        mileStoneList: [{ ...transitMilestone, package_items: [item] }],
+        ad_config: { image_url: "", link_url: "" },
+        trace_id: ""
+      }
+    }, { mode: "tracking", trackingNumber: "BT-2048" });
+
+    expect(result.orderItems?.[0]).toEqual({
+      id: "gid://shopify/ProductVariant/1",
+      title: "Snowboard",
+      description,
+      quantity: 2,
+      imageUrl: "https://cdn.example.test/snowboard.png",
+      href: `${window.location.origin}/products/1`
+    });
+    expect(result.shipments?.[0]?.orderItems).toEqual(result.orderItems);
+  });
+
+  it("keeps product titles unchanged while mapping each shipment's variants", () => {
+    const result = mapShopifyTrackQueryResponse({
+      code: 0,
+      data: {
+        order_number: "#2048",
+        mileStoneList: [
+          { ...transitMilestone, package_items: [{ ...transitMilestone.package_items[0], title: " Default Title ", variant_title: " Black / XL " }] },
+          { ...transitMilestone, tracking_number: "BT-2049", package_items: [{ ...transitMilestone.package_items[0], title: "Snowboard - Blue", variant_title: " Default Title " }] }
+        ],
+        ad_config: { image_url: "", link_url: "" },
+        trace_id: ""
+      }
+    }, { mode: "order", orderNumber: "#2048", email: "buyer@example.test" });
+
+    expect(result.shipments?.[0]?.orderItems?.[0]).toMatchObject({ title: " Default Title ", description: "Black / XL" });
+    expect(result.shipments?.[1]?.orderItems?.[0]).toMatchObject({ title: "Snowboard - Blue", description: undefined });
+    expect(result.orderItems).toEqual(result.shipments?.[0]?.orderItems);
   });
 
   it("keeps events and steps when carrier timestamps are null or omitted", () => {

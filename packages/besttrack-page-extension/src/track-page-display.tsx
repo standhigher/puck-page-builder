@@ -301,7 +301,7 @@ export function PackageContents({ items }: { items: ReadyToGoOrderItem[] }) {
             <p className="bt-package-name__text">{title}</p>
             <span className="bt-package-name__tooltip" role="tooltip">{title}</span>
           </div>
-          {item.description ? <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--bt-module-text-color, #64748b)" }}>{item.description}</p> : null}
+          {item.description ? <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b" }}>{item.description}</p> : null}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 4 }}>
             <p style={{ margin: 0, fontSize: 13, color: "var(--bt-module-text-color, #64748b)" }}>x{item.quantity}</p>
             <a href={packageReorderHref(item.href)} className="bt-package-reorder">{copy.reorder}</a>

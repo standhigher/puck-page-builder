@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   ReadyToGoDeliveryBlock,
@@ -6,6 +6,7 @@ import {
   ReadyToGoQueryBlock,
   ReadyToGoRuntimeProvider
 } from "./ready-to-go";
+import { mapShopifyTrackQueryResponse } from "./shopify/track-query";
 import type { TrackingPageQuery, TrackingPageQueryResult } from "./tracking-page-runtime";
 
 function resultFor(trackingNumber: string, extra: Partial<TrackingPageQueryResult> = {}): TrackingPageQueryResult {
@@ -122,6 +123,76 @@ describe("Ready-to-go recent query badges", () => {
     expect(screen.getByText("Status SHIP-2").textContent).toBe("Status SHIP-2");
     expect(screen.getByText("Carrier SHIP-2").textContent).toBe("Carrier SHIP-2");
     expect(screen.getByRole("button", { name: "SHIP-2" }).getAttribute("aria-pressed")).toBe("true");
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it("switches mapped package contents and restores the separate variant without querying again", async () => {
+    const query = vi.fn<TrackingPageQuery>(async (request) => mapShopifyTrackQueryResponse({
+      code: 0,
+      data: {
+        order_number: "#2048",
+        mileStoneList: [
+          {
+            tracking_number: "AAA",
+            carrier: "Carrier AAA",
+            nodeList: [],
+            package_items: [{
+              product_id: "gid://shopify/Product/1",
+              variant_id: "gid://shopify/ProductVariant/1",
+              title: "Snowboard",
+              variant_title: " Black / XL ",
+              image_url: "https://cdn.example.test/snowboard.png",
+              quantity: 2
+            }]
+          },
+          {
+            tracking_number: "SHIP-2",
+            carrier: "Carrier SHIP-2",
+            nodeList: [],
+            package_items: [{
+              product_id: "gid://shopify/Product/2",
+              variant_id: "gid://shopify/ProductVariant/2",
+              title: "Tote",
+              variant_title: "",
+              image_url: "https://cdn.example.test/tote.png",
+              quantity: 3
+            }]
+          }
+        ],
+        ad_config: { image_url: "", link_url: "" },
+        trace_id: ""
+      }
+    }, request));
+    renderPage(query);
+
+    fireEvent.change(screen.getByLabelText("Tracking number"), { target: { value: "AAA" } });
+    fireEvent.click(screen.getByRole("button", { name: "Track Your Order" }));
+    const snowboardImage = await screen.findByRole("img", { name: "Snowboard" });
+    const snowboard = snowboardImage.closest("article")!;
+    const title = within(snowboard).getByText("Snowboard", { selector: ".bt-package-name__text" });
+    const variant = within(snowboard).getByText("Black / XL");
+    expect(title.parentElement!.nextElementSibling).toBe(variant);
+    expect(snowboardImage).toHaveAttribute("src", "https://cdn.example.test/snowboard.png");
+    expect(within(snowboard).getByText("x2")).toBeInTheDocument();
+    expect(within(snowboard).getByRole("link", { name: "Reorder" })).toHaveAttribute("href", `${window.location.origin}/products/1`);
+
+    fireEvent.click(screen.getByRole("button", { name: "SHIP-2" }));
+    const toteImage = screen.getByRole("img", { name: "Tote" });
+    const tote = toteImage.closest("article")!;
+    const toteTitle = within(tote).getByText("Tote", { selector: ".bt-package-name__text" });
+    expect(screen.queryByText("Black / XL")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Snowboard" })).not.toBeInTheDocument();
+    expect(toteImage).toHaveAttribute("src", "https://cdn.example.test/tote.png");
+    expect(within(tote).getByText("x3")).toBeInTheDocument();
+    expect(within(tote).getByRole("link", { name: "Reorder" })).toHaveAttribute("href", `${window.location.origin}/products/2`);
+    expect(toteTitle.parentElement!.nextElementSibling).toContainElement(within(tote).getByText("x3"));
+    expect(tote.querySelectorAll("p")).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "AAA" }));
+    expect(screen.getByRole("img", { name: "Snowboard" })).toHaveAttribute("src", "https://cdn.example.test/snowboard.png");
+    expect(screen.getByText("Black / XL")).toBeInTheDocument();
+    expect(screen.getByText("x2")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Reorder" })).toHaveAttribute("href", `${window.location.origin}/products/1`);
     expect(query).toHaveBeenCalledTimes(1);
   });
 });

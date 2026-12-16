@@ -20,6 +20,7 @@
   "editor.blocks.progress": "Progress",
   "editor.blocks.delivery": "Delivery",
   "editor.blocks.recommendations": "Recommendations",
+  "editor.fields.query.heading": "Heading",
   "editor.fields.query.trackingTabLabel": "Tracking number label",
   "editor.fields.query.orderTabLabel": "Order number label",
   "editor.fields.query.defaultTrackingNumber": "Tracking number placeholder",

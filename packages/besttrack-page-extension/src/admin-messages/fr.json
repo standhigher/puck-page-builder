@@ -20,6 +20,7 @@
   "editor.blocks.progress": "Progression",
   "editor.blocks.delivery": "Livraison",
   "editor.blocks.recommendations": "Recommandations",
+  "editor.fields.query.heading": "Titre",
   "editor.fields.query.trackingTabLabel": "Libellé du numéro de suivi",
   "editor.fields.query.orderTabLabel": "Libellé du numéro de commande",
   "editor.fields.query.defaultTrackingNumber": "Espace réservé du numéro de suivi",

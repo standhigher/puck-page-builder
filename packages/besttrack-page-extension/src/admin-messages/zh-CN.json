@@ -20,6 +20,7 @@
   "editor.blocks.progress": "物流进度",
   "editor.blocks.delivery": "配送信息",
   "editor.blocks.recommendations": "推荐商品",
+  "editor.fields.query.heading": "标题",
   "editor.fields.query.trackingTabLabel": "运单号标签",
   "editor.fields.query.orderTabLabel": "订单号标签",
   "editor.fields.query.defaultTrackingNumber": "运单号占位文案",

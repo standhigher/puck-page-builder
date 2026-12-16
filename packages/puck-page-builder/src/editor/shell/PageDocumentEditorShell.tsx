@@ -1,8 +1,8 @@
 import { Puck, usePuck } from "@puckeditor/core";
 import { Badge, Banner, Button, ButtonGroup, Frame, Icon, InlineStack, Modal, Select, Text, TextField, Toast } from "@shopify/polaris";
-import { DeleteIcon, DragHandleIcon, ImageIcon, LayoutSectionIcon, ProductIcon, RedoIcon, TextIcon, UndoIcon, XIcon } from "@shopify/polaris-icons";
+import { DeleteIcon, DragHandleIcon, HideIcon, ViewIcon, ImageIcon, LayoutSectionIcon, ProductIcon, RedoIcon, TextIcon, UndoIcon, XIcon } from "@shopify/polaris-icons";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { createPageDocumentPuckConfig } from "../../adapters/puck/page-document-config";
+import { CanvasSelectionContext, createPageDocumentPuckConfig } from "../../adapters/puck/page-document-config";
 import { fromEngineData, toEngineData } from "../../adapters/puck/page-document";
 import { parseProductReferences, toProductReferenceJson, validateFieldValue, validatePageDocumentWithRegistry, type ExtensionRegistry, type FieldConfig, type ValidationIssue } from "../../core/extensions";
 import type { BlockNode, JsonValue, PageDocument } from "../../core/schema/page-document";
@@ -214,7 +214,7 @@ function PageDocumentEditor({ iframe = true, registry, adminLocale, onSave, onPu
   }), []);
   // Keep the Puck config stable so active contenteditable nodes retain their caret.
   // eslint-disable-next-line react-hooks/refs
-  const config = useMemo(() => createPageDocumentPuckConfig(confirmCanvasSelection, updateFromCanvasInput, selectedBlockId, registry, resolveBlockPermissions), [confirmCanvasSelection, registry, resolveBlockPermissions, selectedBlockId, updateFromCanvasInput]);
+  const config = useMemo(() => createPageDocumentPuckConfig(confirmCanvasSelection, updateFromCanvasInput, registry, resolveBlockPermissions), [confirmCanvasSelection, registry, resolveBlockPermissions, updateFromCanvasInput]);
 
   useEffect(() => {
     const online = () => setIsOnline(true);
@@ -318,6 +318,7 @@ function PageDocumentEditor({ iframe = true, registry, adminLocale, onSave, onPu
   };
   const dismissPublishedNotice = () => setNotice((current) => current === "published" ? null : current);
   return <>
+  <CanvasSelectionContext.Provider value={selectedBlockId}>
   <Puck config={config} data={engineData} iframe={{ enabled: iframe }} dnd={{ behavior: "static" }} overrides={{ iframe: AdaptiveIframe, actionBar: CanvasSelectionActionBar }} onChange={(data) => {
     if (!editor.updateFromCanvas(fromEngineData(data, editor.document, registry))) setCanvasResetVersion((version) => version + 1);
   }}>
@@ -349,7 +350,9 @@ function PageDocumentEditor({ iframe = true, registry, adminLocale, onSave, onPu
             <div className="pb-panel-header"><InlineStack align="space-between" blockAlign="center" wrap={false}>
               {leftRailOpen ? <Text as="h2" variant="headingSm">{i18n.t("blocks")}</Text> : null}
               <Button accessibilityLabel={i18n.t(leftRailOpen ? "collapseLeft" : "expandLeft")} ariaExpanded={leftRailOpen} icon={<svg className="pb-sidebar-toggle-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" focusable="false"><rect x="3.25" y="3.25" width="13.5" height="13.5" rx="1.25" /><path d="M7.25 3.75v12.5" /><path d={leftRailOpen ? "m12.5 7.5-2.5 2.5 2.5 2.5" : "m10.5 7.5 2.5 2.5-2.5 2.5"} strokeLinecap="round" strokeLinejoin="round" /></svg>} variant="plain" onClick={() => setLeftRailOpen((open) => !open)} />
-            </InlineStack></div>
+            </InlineStack>
+              {leftRailOpen ? <p className="pb-block-reorder-hint">{i18n.t("blockReorderHint")}</p> : null}
+            </div>
             <div className="pb-block-list" data-testid="blocks-view" aria-label={i18n.t("blockLibrary")} role="list" onDrop={cancelLibraryDrop}>
               {orderedBlockTypes.map((type) => {
                 const instance = editor.document.blocks.find((item) => item.type === type);
@@ -359,18 +362,28 @@ function PageDocumentEditor({ iframe = true, registry, adminLocale, onSave, onPu
                 const selected = editor.selectedBlock?.type === type;
                 const dropEdge = draggingBlockId && instance && dropTarget?.id === instance.id ? dropTarget.edge : undefined;
                 const actionHint = canReorder && canAdd ? i18n.t("reorderOrAddHint") : canReorder ? i18n.t("reorderHint") : canAdd ? i18n.t("addHint") : "";
-                const canDelete = Boolean(instance && editor.canDeleteBlock(instance.id));
+                const canDelete = instance && editor.canDeleteBlock(instance.id);
+                const visibilityProp = registry?.getBlock(type)?.visibilityProp;
+                const hidden = Boolean(visibilityProp && instance?.props[visibilityProp] === false);
                 const label = blockTypeLabel(type, registry, i18n);
                 const BlockIcon = blockTypeIcon(type, registry);
+                const blockAction = canDelete ? <span className="pb-library-block-controls" draggable={false} onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()} onDragStart={(event) => { event.preventDefault(); event.stopPropagation(); }}>
+                  {visibilityProp ? (
+                    <Button icon={hidden ? HideIcon : ViewIcon} variant="tertiary"
+                      accessibilityLabel={`${i18n.t(hidden ? "showBlock" : "hideBlock")} ${label}`}
+                      onClick={() => editor.updateBlockProps(instance.id, { [visibilityProp]: hidden })} />
+                  ) : (
+                    <Button icon={DeleteIcon} variant="tertiary" tone="critical" accessibilityLabel={`${i18n.t("remove")} ${label}`} onClick={() => editor.requestDeleteBlock(instance.id)} />
+                  )}
+                </span> : null;
                 return <div key={type} className={`pb-document-block-row pb-document-block-row--library${selected ? " pb-document-block-row--selected" : ""}${draggingBlockId === instance?.id ? " pb-document-block-row--dragging" : ""}${dropEdge === "before" ? " pb-document-block-row--drop-before" : ""}${dropEdge === "after" ? " pb-document-block-row--drop-after" : ""}`} data-block-type={type} data-selected={selected} data-drop-edge={dropEdge} role="listitem" draggable={draggable} aria-disabled={!draggable} aria-label={`${label}${actionHint}${selected ? i18n.t("selectedTypeHint") : ""}`} onClick={() => { if (!instance) return; editor.requestCanvasSelection(instance.id); scrollCanvasBlockIntoView(instance.id, canvasFrameRef.current); }} onDragStart={(event) => { if ((event.target as HTMLElement).closest(".pb-library-block-controls")) { event.preventDefault(); return; } if (!draggable) { event.preventDefault(); return; } event.dataTransfer.setData("application/x-page-document-block", type); if (instance && canReorder) { event.dataTransfer.setData("application/x-page-document-block-id", instance.id); event.dataTransfer.effectAllowed = canAdd ? "copyMove" : "move"; draggingBlockIdRef.current = instance.id; setDraggingBlockId(instance.id); } else event.dataTransfer.effectAllowed = "copy"; if (canAdd) setDraggingLibraryType(type); }} onDragOver={(event) => { const sourceId = draggingBlockIdRef.current; if (!sourceId || !instance || sourceId === instance.id) return; event.preventDefault(); event.stopPropagation(); event.dataTransfer.dropEffect = "move"; const rect = event.currentTarget.getBoundingClientRect(); setDropTarget({ id: instance.id, edge: dropPlacement(event.clientY, rect.top, rect.height) }); }} onDragLeave={(event) => { if (instance && !event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget((current) => current?.id === instance.id ? null : current); }} onDrop={(event) => { const sourceId = draggingBlockIdRef.current; if (!sourceId || !instance || sourceId === instance.id) return; event.preventDefault(); event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); applyListReorder(sourceId, instance.id, dropPlacement(event.clientY, rect.top, rect.height)); clearLibraryDrag(); }} onDragEnd={clearLibraryDrag}>
                 {!leftRailOpen ? <span className="pb-library-block-icon"><Button accessibilityLabel={label} pressed={selected} icon={BlockIcon} variant="tertiary" /></span> : <>
                 <span className="pb-library-block-title">
                   <Text as="span" variant="bodySm" fontWeight="semibold">{label}</Text>
                   <span className="pb-library-block-controls">
+                    {visibilityProp && blockAction}
                     <span className="pb-library-block-drag-hint" aria-hidden="true"><DragHandleIcon /></span>
-                    <span draggable={false} onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()} onDragStart={(event) => { event.preventDefault(); event.stopPropagation(); }}>
-                      <Button icon={DeleteIcon} variant="tertiary" tone={canDelete ? "critical" : undefined} disabled={!canDelete} accessibilityLabel={`${i18n.t("remove")} ${label}`} onClick={() => { if (instance) editor.requestDeleteBlock(instance.id); }} />
-                    </span>
+                    {!visibilityProp && blockAction}
                   </span>
                 </span>
                 <Text as="span" variant="bodySm" tone="subdued">{type}</Text>
@@ -398,6 +411,7 @@ function PageDocumentEditor({ iframe = true, registry, adminLocale, onSave, onPu
       </div>
     </Puck.Layout>
   </Puck>
+  </CanvasSelectionContext.Provider>
   <div className="pb-toast-host" {...(notice === "published" ? { "data-testid": "editor-notice", "data-notice": "published" } : {})}>
     <Frame>
       {notice === "published" ? <Toast content={i18n.t("publishSuccessTitle")} onDismiss={dismissPublishedNotice} /> : null}

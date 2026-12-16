@@ -64,6 +64,7 @@ export function getReadyToGoEditorCopy(adminLocale?: string) {
         exceedsLimit: (max: number) => t("editor.fields.style.exceedsLimit", { max }),
       },
       query: {
+        heading: t("editor.fields.query.heading"),
         trackingTabLabel: t("editor.fields.query.trackingTabLabel"),
         orderTabLabel: t("editor.fields.query.orderTabLabel"),
         defaultTrackingNumber: t("editor.fields.query.defaultTrackingNumber"),

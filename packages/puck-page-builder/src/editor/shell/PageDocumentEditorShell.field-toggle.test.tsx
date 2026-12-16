@@ -34,6 +34,7 @@ const registry = createExtensionRegistry([{
     type: "acme.toggle.section",
     version: 1,
     label: "Section",
+    visibilityProp: "visible",
     category: "Acme",
     targets: ["web"],
     defaultProps: { heading: "Carrier" },
@@ -48,6 +49,15 @@ function editor(onDocumentChange = vi.fn()) {
 }
 
 describe("PageDocumentEditorShell field heading toggle", () => {
+  it("toggles library visibility without deleting the block or changing its content", () => {
+    const onDocumentChange = vi.fn();
+    render(editor(onDocumentChange));
+    fireEvent.click(screen.getByLabelText("Hide Section"));
+    expect(onDocumentChange.mock.lastCall?.[0].blocks[0].props).toEqual({ heading: "Carrier", visible: false });
+    fireEvent.click(screen.getByLabelText("Show Section"));
+    expect(onDocumentChange.mock.lastCall?.[0].blocks[0].props).toEqual({ heading: "Carrier", visible: true });
+  });
+
   it("renders the switch in the field heading row and keeps the description under the label", async () => {
     render(editor());
     const toggle = await screen.findByRole("switch", { name: "Show section" });

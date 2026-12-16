@@ -31,6 +31,7 @@ function validateBlock(document: PageDocument, index: number, registry: Extensio
 
   const persistedFields = Object.entries(definition.fields).filter(([, field]) => field.persist !== false);
   const toggleProps = persistedFields.flatMap(([, field]) => field.toggle ? [field.toggle.prop] : []);
+  if (definition.visibilityProp) toggleProps.push(definition.visibilityProp);
   const allowedProps = new Set([...Object.keys(definition.defaultProps), ...persistedFields.map(([name]) => name), ...toggleProps]);
   for (const key of Object.keys(block.props)) {
     if (!allowedProps.has(key)) issues.push({ path: `${path}.props.${key}`, message: "不允许保存未知字段。" });

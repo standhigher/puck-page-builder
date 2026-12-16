@@ -112,6 +112,8 @@ export interface BlockDefinition<P = Record<string, unknown>> {
   variants?: BlockVariantDefinition[];
   /** Default interaction and cardinality rules for this block type. */
   policy?: BlockPolicy;
+  /** Boolean prop controlled by the library eye button. Missing values mean visible. */
+  visibilityProp?: string;
   dataSources?: string[];
   validate?: (props: P) => ValidationIssue[];
 }

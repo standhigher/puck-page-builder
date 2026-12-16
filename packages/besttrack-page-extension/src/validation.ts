@@ -3,7 +3,7 @@ import { isValidTrackingNumber } from "./tracking-page-runtime";
 import { isSafeTrackingPageUrl } from "./tracking-page-url";
 import { isShopifyResourceReference } from "./shopify-resource-contract";
 import { validateReadyToGoDeliveryProps } from "./ready-to-go-delivery-props";
-import { readyToGoModuleStyleFields, validateReadyToGoModuleStyle } from "./ready-to-go-module-style";
+import { readyToGoModuleStyleFields, validateReadyToGoModuleStyle, validateReadyToGoQueryLayout } from "./ready-to-go-module-style";
 
 const textField: FieldConfig = { field: "besttrack.validation.text", control: "text" };
 const colorField: FieldConfig = { field: "besttrack.validation.color", control: "color" };
@@ -82,7 +82,7 @@ function readyToGoBlock(type: string, keys: readonly string[], variants: readonl
 }
 
 const readyToGoDeliveryContract = readyToGoBlock("besttrack.ready-to-go.delivery", ["heading", "contentsHeading", "carrierHeading"], ["default", "compact"], validateReadyToGoDeliveryProps);
-const readyToGoQueryContract = readyToGoBlock("besttrack.ready-to-go.query", ["heading", "submitLabel", "submitButtonColor", "defaultTrackingNumber", "defaultOrderNumber", "emailPlaceholder", "defaultQueryMode", "trackingTabLabel", "orderTabLabel"], ["default"]);
+const readyToGoQueryContract = readyToGoBlock("besttrack.ready-to-go.query", ["heading", "submitLabel", "submitButtonColor", "defaultTrackingNumber", "defaultOrderNumber", "emailPlaceholder", "defaultQueryMode", "trackingTabLabel", "orderTabLabel", "queryLayout"], ["default"], validateReadyToGoQueryLayout);
 
 const readyToGoContracts: BlockDefinition[] = [
   {
@@ -94,7 +94,7 @@ const readyToGoContracts: BlockDefinition[] = [
     ...readyToGoDeliveryContract,
     fields: { ...readyToGoDeliveryContract.fields, showCarrier: { field: "besttrack.validation.boolean" } }
   },
-  readyToGoBlock("besttrack.ready-to-go.recommendations", ["heading", "products"], ["default", "grid"], undefined, ["products"])
+  { ...readyToGoBlock("besttrack.ready-to-go.recommendations", ["heading", "products"], ["default", "grid"], undefined, ["products"]), visibilityProp: "visible" }
 ];
 
 const brandedContracts: BlockDefinition[] = [
@@ -149,7 +149,13 @@ function extension(name: string, contracts: BlockDefinition[], templateVersion: 
  * omit React fields and renderers so Route Handlers never import client code.
  */
 export const bestTrackDocumentValidationExtensions: PageBuilderExtension[] = [
-  extension("besttrack.ready-to-go", readyToGoContracts, 1),
+  Object.freeze({
+    ...extension("besttrack.ready-to-go", readyToGoContracts, 1),
+    templates: [
+      template("besttrack.ready-to-go", 1, readyToGoContracts),
+      template("besttrack.ready-to-go-split", 1, readyToGoContracts)
+    ]
+  }),
   extension("besttrack.branded", brandedContracts, 1, brandedContracts.filter((contract) => !["besttrack.branded.query", "besttrack.branded.order-items"].includes(contract.type))),
   extension("besttrack.sales", salesContracts, 3)
 ];

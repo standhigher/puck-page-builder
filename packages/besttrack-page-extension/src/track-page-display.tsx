@@ -158,14 +158,42 @@ const trackingProgressStyles = `
 .bt-progress { container-type: inline-size; }
 .bt-progress__icon { width: 44px; height: 44px; }
 .bt-progress__line { top: 19px; }
-.bt-progress__copy { margin-top: 16px; }
-.bt-progress__label { width: max-content; max-width: 100%; margin-inline: auto; font-size: 16px; line-height: 20px; }
+.bt-progress__fill { display: block; height: 100%; border-radius: inherit; transform-origin: left center; }
+@media (prefers-reduced-motion: no-preference) {
+  .bt-progress__fill { animation: bt-progress-fill 1s ease both; }
+}
+@keyframes bt-progress-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.bt-progress__copy { margin-top: 16px; width: 100%; padding: 0 2px; text-align: center; }
+@container (min-width: 641px) {
+  .bt-progress__grid--five {
+    --bt-progress-columns: repeat(5, 68px);
+    --bt-track-inset: 34px;
+    justify-content: space-between;
+  }
+  .bt-progress__grid--five > .bt-progress__middle .bt-progress__copy {
+    width: calc((100cqi - 68px) / 4 - 8px);
+  }
+  .bt-progress__grid--five .bt-progress__start .bt-progress__copy,
+  .bt-progress__grid--five .bt-progress__end .bt-progress__copy {
+    width: calc(12.5cqi + 20px);
+    padding: 0;
+  }
+  .bt-progress__grid--five .bt-progress__start .bt-progress__copy { align-self: flex-start; text-align: left; }
+  .bt-progress__grid--five .bt-progress__end .bt-progress__copy { align-self: flex-end; text-align: right; }
+  .bt-progress__grid--five .bt-progress__start .bt-progress__label { margin-left: 0; }
+  .bt-progress__grid--five .bt-progress__end .bt-progress__label { margin-right: 0; }
+  .bt-edd-card[data-steps="5"] { --bt-track-inset: 34px; }
+}
+.bt-progress__label { width: max-content; max-width: 100%; margin: 0 auto; font-size: 16px; line-height: 20px; }
 @container (max-width: 640px) {
   .bt-edd-card { --bt-progress-icon: 32px; }
   .bt-progress__icon { width: 32px; height: 32px; }
   .bt-progress__line { top: 13px; }
-  .bt-progress__copy { margin-top: 8px; }
-  .bt-progress__label { font-size: 11px; line-height: 14px; }
+  .bt-progress__copy { margin-top: 12px; }
+  .bt-progress__label { font-size: 11px; line-height: 16px; text-wrap: balance; }
 }
 `;
 
@@ -240,25 +268,23 @@ export function TrackingProgress({ steps, color, textColor }: { steps: ReadyToGo
   const active = progressColor(color);
   const labelColor = textColor && hexColor.test(textColor) ? textColor : "#334155";
   const cells = Math.max(steps.length, 1);
+  const firstUpcoming = steps.findIndex(step => step.state === "upcoming");
+  const filledSegments = firstUpcoming < 0 ? cells - 1 : Math.max(0, firstUpcoming - 1);
   return <div className="bt-progress" role="region" aria-label="Delivery progress" style={{ marginTop: 32, width: "100%", maxWidth: 1200, marginLeft: "auto", marginRight: "auto", overflow: "visible" }}>
     <style>{trackingProgressStyles}</style>
-    <div style={{ position: "relative", display: "grid", gridTemplateColumns: `repeat(${cells}, minmax(0, 1fr))`, columnGap: 4, width: "100%", alignItems: "start" }}>
-      {cells > 1 ? <div className="bt-progress__line" aria-hidden="true" style={{ position: "absolute", left: `calc(50% / ${cells})`, right: `calc(50% / ${cells})`, height: 6, display: "flex", zIndex: 0, pointerEvents: "none" }}>
-        {steps.slice(0, -1).map((step, index) => {
-          const done = step.state === "complete" || step.state === "current";
-          const nextDone = steps[index + 1]?.state === "complete" || steps[index + 1]?.state === "current";
-          return <span key={step.id + "-line"} style={{ flex: 1, height: 6, borderRadius: 999, background: done && nextDone ? active : `color-mix(in srgb, ${active} 25%, transparent)` }} />;
-        })}
+    <div className={cells === 5 ? "bt-progress__grid--five" : undefined} style={{ position: "relative", display: "grid", gridTemplateColumns: `var(--bt-progress-columns, repeat(${cells}, minmax(0, 1fr)))`, columnGap: 4, width: "100%", alignItems: "start" }}>
+      {cells > 1 ? <div className="bt-progress__line" aria-hidden="true" style={{ position: "absolute", left: `var(--bt-track-inset, calc(50% / ${cells}))`, right: `var(--bt-track-inset, calc(50% / ${cells}))`, height: 6, borderRadius: 999, background: `color-mix(in srgb, ${active} 25%, transparent)`, zIndex: 0, pointerEvents: "none" }}>
+        {filledSegments > 0 ? <span key={filledSegments} className="bt-progress__fill" style={{ width: `${100 * filledSegments / (cells - 1)}%`, background: active }} /> : null}
       </div> : null}
       {steps.map((step, index) => {
         const done = step.state === "complete" || step.state === "current";
         const label = localizeKnownLabel(step.label, copy);
-        return <div key={step.id} style={{ minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", position: "relative", zIndex: 1 }}>
+        return <div key={step.id} className={index === 0 ? "bt-progress__start" : index === cells - 1 ? "bt-progress__end" : "bt-progress__middle"} style={{ minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", position: "relative", zIndex: 1 }}>
           <span className="bt-progress__icon" aria-label={label + " " + step.state} style={{ display: "flex", flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: 9999, border: `1px solid ${active}`, background: done ? active : "#fff", color: active }}>
             <StepIcon name={step.icon ?? (index === 0 || index === steps.length - 1 ? "check" : index === 1 ? "bag" : index === 2 ? "truck" : "box")} done={done} />
           </span>
-          <div className="bt-progress__copy" style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box", textAlign: "center", padding: "0 2px" }}>
-            <p className="bt-progress__label" style={{ margin: "0 auto", width: "max-content", maxWidth: "100%", fontWeight: 500, color: `var(--bt-module-text-color, ${labelColor})`, overflowWrap: "anywhere", wordBreak: "break-word" }}>{label}</p>
+          <div className="bt-progress__copy" style={{ boxSizing: "border-box" }}>
+            <p className="bt-progress__label" style={{ fontWeight: 500, color: `var(--bt-module-text-color, ${labelColor})`, overflowWrap: "anywhere", wordBreak: "break-word" }}>{label}</p>
             {step.date ? <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: "16px", color: "var(--bt-module-text-color, #94a3b8)", overflowWrap: "anywhere" }}>{step.date}</p> : null}
           </div>
         </div>;
@@ -449,8 +475,8 @@ export function TrackingPageAdSlot({ ad, disableLink = false }: { ad?: TrackingP
 /** Original Track Page `bst-edd-card`. Width matches the progress icons, from the outer edge of the first step to the outer edge of the last. */
 export function EstimatedDeliveryCard({ dateText, steps = 5 }: { dateText: string; steps?: number }) {
   const copy = useTrackingCopy();
-  const trackInset = `max(0px, calc(50% / ${Math.max(steps, 1)} - var(--bt-progress-icon, 44px) / 2))`;
-  return <div aria-label={copy.estDelivery} className="bt-edd-card" style={{ margin: `16px ${trackInset} 0`, width: "auto", boxSizing: "border-box", border: "1px solid transparent", borderRadius: 10, backgroundColor: "#eaf4ff", padding: "20px 22px 18px", textAlign: "left" }}>
+  const trackInset = `max(0px, calc(var(--bt-track-inset, 50% / ${Math.max(steps, 1)}) - var(--bt-progress-icon, 44px) / 2))`;
+  return <div aria-label={copy.estDelivery} className="bt-edd-card" data-steps={steps} style={{ margin: `16px ${trackInset} 0`, width: "auto", boxSizing: "border-box", border: "1px solid transparent", borderRadius: 10, backgroundColor: "#eaf4ff", padding: "20px 22px 18px", textAlign: "left" }}>
     <p style={{ margin: 0, color: "#202124", fontSize: 13, fontWeight: 700, lineHeight: 1.3 }}>{copy.estDelivery}</p>
     <p style={{ margin: "6px 0 0", color: "#202124", fontSize: 22, fontWeight: 700, lineHeight: 1.15, letterSpacing: 0, overflowWrap: "anywhere", wordBreak: "break-word" }}>{dateText}</p>
     <p style={{ margin: "6px 0 0", color: "#5f6368", fontSize: 13, fontWeight: 400, lineHeight: 1.35 }}>{copy.estDeliveryHint}</p>

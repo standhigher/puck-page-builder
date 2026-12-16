@@ -17,12 +17,12 @@ const loadingStyles = `
 `;
 
 /** Query feedback stays local to the form and disappears with its loading state. */
-export function TrackingLoading() {
+export function TrackingLoading({ marginTop = 45 }: { marginTop?: number }) {
   const id = useId();
   const copy = useTrackingCopy();
   return <>
     <style>{loadingStyles}</style>
-    <div role="status" aria-label={copy.searching} aria-live="polite" aria-atomic="true" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, marginTop: 45, paddingBottom: 8, textAlign: "center" }}>
+    <div role="status" aria-label={copy.searching} aria-live="polite" aria-atomic="true" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, marginTop, paddingBottom: 8, textAlign: "center" }}>
       <p style={{ margin: 0, color: "var(--pb-color-muted, #64748b)", fontSize: 14, fontWeight: 400, lineHeight: "20px" }}>{copy.searching}</p>
       <svg width="56" height="64" viewBox="0 0 56 64" fill="none" aria-hidden="true" focusable="false" style={{ display: "block", flexShrink: 0, overflow: "visible" }}>
       <defs>

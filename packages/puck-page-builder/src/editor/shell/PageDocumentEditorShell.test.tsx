@@ -5,6 +5,17 @@ import { createPageDocument } from "../../core/schema/page-document";
 import { PageDocumentEditorShell } from "./PageDocumentEditorShell";
 
 describe("PageDocumentEditorShell delete confirmation", () => {
+  it("omits the delete button for required blocks while keeping the drag handle", () => {
+    const initialDocument = createPageDocument({ pageId: "required", blocks: [{ id: "text-1", type: "core.text", version: 1, props: { content: "Hi" } }] });
+    render(<AppProvider i18n={{}}>
+      <PageDocumentEditorShell iframe={false} autoSave={false} initialDocument={initialDocument} policy={{ blocks: { "core.text": { required: true } } }} />
+    </AppProvider>);
+
+    const row = screen.getByTestId("blocks-view").querySelector('[data-block-type="core.text"]');
+    expect(row?.querySelector(".pb-library-block-drag-hint")).toBeInTheDocument();
+    expect(row?.querySelector(".pb-library-block-controls button")).toBeNull();
+  });
+
   it("confirms deletion with the Shopify modal", () => {
     render(<AppProvider i18n={{}}>
       <PageDocumentEditorShell adminLocale="zh-CN" iframe={false} autoSave={false} initialDocument={createPageDocument({ pageId: "delete-modal", blocks: [{ id: "text-1", type: "core.text", version: 1, props: { content: "Hi" } }] })} />

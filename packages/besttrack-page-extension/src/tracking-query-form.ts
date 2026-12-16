@@ -74,14 +74,15 @@ export function useTrackingQueryForm({ initialTrackingNumber, initialOrderNumber
     setFirstInvalidField(undefined);
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submitWithMode = (event: FormEvent<HTMLFormElement>, nextMode: QueryMode) => {
     event.preventDefault();
     if (submitDisabled) return;
     setLocalError("");
     setFirstInvalidField(undefined);
+    updateMode(nextMode);
     // 基础交互只做 trim + 非空校验，不附加旧模板的编号/邮箱正则；服务端仍需自行校验与授权。
     // firstInvalidField 让不同模板可把焦点移到对应输入，onComplete 则在有效查询结束后处理结果滚动。
-    if (mode === "order") {
+    if (nextMode === "order") {
       if (!orderNumber.trim() || !email.trim()) {
         setLocalError("Please enter your order number and email address");
         setFirstInvalidField(!orderNumber.trim() ? "order" : "email");
@@ -104,5 +105,8 @@ export function useTrackingQueryForm({ initialTrackingNumber, initialOrderNumber
     void query({ mode: "tracking", trackingNumber: trackingNumber.trim() }, onComplete);
   };
 
-  return { mode, setMode, trackingNumber, setTrackingNumber, orderNumber, setOrderNumber, email, setEmail, localError, firstInvalidField, loading, submitDisabled, submit };
+  const submit = (event: FormEvent<HTMLFormElement>) => submitWithMode(event, mode);
+  const submitMode = (nextMode: QueryMode) => (event: FormEvent<HTMLFormElement>) => submitWithMode(event, nextMode);
+
+  return { mode, setMode, trackingNumber, setTrackingNumber, orderNumber, setOrderNumber, email, setEmail, localError, firstInvalidField, loading, submitDisabled, submit, submitMode };
 }

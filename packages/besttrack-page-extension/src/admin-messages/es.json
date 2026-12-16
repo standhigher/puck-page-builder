@@ -20,6 +20,7 @@
   "editor.blocks.progress": "Progreso",
   "editor.blocks.delivery": "Entrega",
   "editor.blocks.recommendations": "Recomendaciones",
+  "editor.fields.query.heading": "Título",
   "editor.fields.query.trackingTabLabel": "Texto de la pestaña de número de seguimiento",
   "editor.fields.query.orderTabLabel": "Texto de la pestaña de número de pedido",
   "editor.fields.query.defaultTrackingNumber": "Texto de ejemplo del número de seguimiento",

@@ -1,8 +1,12 @@
+import { createContext, useContext } from "react";
 import type { Config } from "@puckeditor/core";
 import { CanvasExtensionBlock } from "./canvas-extension-block";
 import { CanvasImageBlock, CanvasTextBlock } from "./canvas-core-blocks";
 import type { ExtensionRegistry } from "../../core/extensions";
 import type { JsonValue } from "../../core/schema/page-document";
+
+// Selection changes must not replace Puck render functions and remount every block.
+export const CanvasSelectionContext = createContext<string | null>(null);
 
 export type PageDocumentBlockPermissions = Partial<Record<"drag" | "duplicate" | "delete" | "edit" | "insert", boolean>>;
 
@@ -38,15 +42,16 @@ function canvasFieldFallback({ block, props, registry, onPropsChange }: { block:
   </div>;
 }
 
-export function createPageDocumentPuckConfig(onSelect: (id: string) => void, onPropsChange: (id: string, props: Record<string, JsonValue>, preserveCanvasValue?: boolean) => void, selectedBlockId?: string | null, registry?: ExtensionRegistry, resolveBlockPermissions?: ResolvePageDocumentBlockPermissions): Config {
+export function createPageDocumentPuckConfig(onSelect: (id: string) => void, onPropsChange: (id: string, props: Record<string, JsonValue>, preserveCanvasValue?: boolean) => void, registry?: ExtensionRegistry, resolveBlockPermissions?: ResolvePageDocumentBlockPermissions): Config {
   const extensionComponents = Object.fromEntries((registry?.blocks ?? []).flatMap((block) => {
     const BlockRenderer = block.render.web;
     if (!BlockRenderer) return [];
     return [[block.type, withBlockPermissions({
-      render: (props: Record<string, unknown>) => {
+      render: function ExtensionBlock(props: Record<string, unknown>) {
         const id = typeof props.id === "string" ? props.id : `unknown-${block.type}`;
+        const active = id === useContext(CanvasSelectionContext);
+        if (block.visibilityProp && props[block.visibilityProp] === false) return null;
         const EditorRenderer = block.render.editor;
-        const active = id === selectedBlockId;
         return <CanvasExtensionBlock active={active} blockId={id} label={block.label} onSelect={() => onSelect(id)}>{EditorRenderer ? <EditorRenderer {...props} blockId={id} selected={active} onPropsChange={(next) => onPropsChange(id, next)} /> : <><BlockRenderer {...props} />{active ? canvasFieldFallback({ block, props, registry, onPropsChange: (next) => onPropsChange(id, next) }) : null}</>}</CanvasExtensionBlock>;
       }
     }, block.type, resolveBlockPermissions)]];
@@ -54,19 +59,19 @@ export function createPageDocumentPuckConfig(onSelect: (id: string) => void, onP
   return {
     components: {
       Text: withBlockPermissions({
-        render: (props: { id?: unknown; content?: unknown }) => {
+        render: function TextBlock(props: { id?: unknown; content?: unknown }) {
           const id = typeof props.id === "string" ? props.id : "unknown-text";
           const content = typeof props.content === "string" ? props.content : "";
-          const editable = id === selectedBlockId;
+          const editable = id === useContext(CanvasSelectionContext);
           return <CanvasTextBlock id={id} content={content} editable={editable} onSelect={onSelect} onPropsChange={onPropsChange} />;
         }
       }, "core.text", resolveBlockPermissions),
       Image: withBlockPermissions({
-        render: (props: { id?: unknown; src?: unknown; alt?: unknown }) => {
+        render: function ImageBlock(props: { id?: unknown; src?: unknown; alt?: unknown }) {
           const id = typeof props.id === "string" ? props.id : "unknown-image";
           const src = typeof props.src === "string" ? props.src : "";
           const alt = typeof props.alt === "string" ? props.alt : "";
-          const editable = id === selectedBlockId;
+          const editable = id === useContext(CanvasSelectionContext);
           return <CanvasImageBlock id={id} src={src} alt={alt} editable={editable} onSelect={onSelect} onPropsChange={onPropsChange} />;
         }
       }, "core.image", resolveBlockPermissions),

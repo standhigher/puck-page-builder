@@ -33,6 +33,7 @@ export type TrackingRuntime = TrackingRuntimeState & {
   autoQueryFromUrl: boolean;
   /** 仅供宿主明确开启演示自动查询；普通页面默认等待提交或已启用的 URL 深链。 */
   autoQueryDemo: boolean;
+  storefront?: boolean;
   watermark?: TrackingPageWatermark;
   /** 编辑态广告预览；正式页面的广告仍来自当前查询结果 result.ad。 */
   adPreview?: TrackingPageAd | null;
@@ -143,6 +144,8 @@ export type TrackingRuntimeProviderProps = {
    * post 在挂载时请求 /products/recommend；鉴权和请求地址前缀由宿主负责。
    */
   transport?: ShopifyTrackPageTransport;
+  /** 店铺端默认使用 Shopify transport，自定义查询宿主可显式声明店铺环境。 */
+  storefront?: boolean;
   /** 未显式指定时，仅 transport 存在且没有注入 query 的路径默认开启 URL 深链自动查询。 */
   autoQueryFromUrl?: boolean;
   /**
@@ -164,7 +167,7 @@ async function queryMockTracking(request: TrackingPageQueryRequest): Promise<Tra
  * 三套模板共用的页面状态；历史与订单结果仅保存在本 Provider 内存中。
  * 店铺、访客授权或 Mock/Live 上下文改变时，宿主需重新挂载或更换 key；替换 query 本身不清历史。
  */
-export function TrackingRuntimeProvider({ children, loadInitialLocale, query: injectedQuery, queryRecommendations, transport, autoQueryFromUrl, autoQueryDemo = false, watermark, adPreview, resourceResolution, currencySymbol }: TrackingRuntimeProviderProps) {
+export function TrackingRuntimeProvider({ children, loadInitialLocale, query: injectedQuery, queryRecommendations, transport, storefront = Boolean(transport && !injectedQuery), autoQueryFromUrl, autoQueryDemo = false, watermark, adPreview, resourceResolution, currencySymbol }: TrackingRuntimeProviderProps) {
   const [state, setState] = useState<TrackingRuntimeState>({ phase: "idle" });
   const [recentQueries, setRecentQueries] = useState<TrackingRecentQuery[]>([]);
   const [selectedRecentIndex, setSelectedRecentIndex] = useState(0);
@@ -408,12 +411,13 @@ export function TrackingRuntimeProvider({ children, loadInitialLocale, query: in
     recommendations,
     autoQueryFromUrl: resolveAutoQuery,
     autoQueryDemo,
+    storefront,
     watermark: resolvedWatermark,
     locale,
     localeReady,
     localeRefreshing,
     setLocale
-  }), [currencySymbol, recommendationCurrencySymbol, adPreview, resourceResolution, reset, autoQueryDemo, locale, localeReady, localeRefreshing, query, recentQueries, recommendations, resolveAutoQuery, resolvedWatermark, selectRecentQuery, selectShipment, selectedRecentIndex, selectionRevision, selectedShipmentIndex, setLocale, state]);
+  }), [currencySymbol, recommendationCurrencySymbol, adPreview, resourceResolution, reset, autoQueryDemo, storefront, locale, localeReady, localeRefreshing, query, recentQueries, recommendations, resolveAutoQuery, resolvedWatermark, selectRecentQuery, selectShipment, selectedRecentIndex, selectionRevision, selectedShipmentIndex, setLocale, state]);
   return <TrackingRuntimeContext.Provider value={value}>{children}</TrackingRuntimeContext.Provider>;
 }
 

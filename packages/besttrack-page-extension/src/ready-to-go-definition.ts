@@ -162,6 +162,7 @@ function createReadyToGoDocument(templateId: string, pageId: string, blockPrefix
       if (block.type === "besttrack.ready-to-go.query") {
         if (queryLayout) {
           props.queryLayout = queryLayout;
+          props.defaultQueryMode = "order";
           props.heading = "Track Your Order";
           Object.assign(props, READY_TO_GO_SPLIT_QUERY_STYLE);
           props.defaultTrackingNumber = "";

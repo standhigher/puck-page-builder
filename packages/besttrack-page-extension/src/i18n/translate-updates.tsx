@@ -1,3 +1,4 @@
+import { mobileStyles } from "../mobile-styles";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { localeOptions, type Locale } from "./locales";
 import { useTrackingCopy } from "./storefront-copy";
@@ -61,13 +62,13 @@ const translateUpdatesStyles = `
   border-color: #0f172a;
 }
 .bt-translate-updates__check { color: #0f172a; }
-@media (max-width: 640px) {
+${mobileStyles(640, `
   .bt-translate-updates__trigger { height: 32px; gap: 6px; padding: 0 10px; font-size: 13px; }
   .bt-translate-updates__full { display: none; }
   .bt-translate-updates__short { display: inline; }
   .bt-translate-updates__chevron { display: none; }
   .bt-translate-updates__menu { max-width: min(220px, calc(100vw - 32px)); }
-}
+`)}
 `;
 
 const menuStyle: CSSProperties = {

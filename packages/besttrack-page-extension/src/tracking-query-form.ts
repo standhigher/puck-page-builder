@@ -24,7 +24,7 @@ export function useTrackingQueryForm({ initialTrackingNumber, initialOrderNumber
   const submitDisabled = loading || runtime.localeRefreshing;
   // 深链仅在挂载时读取，且必须由 Runtime 开启；后续编辑输入不会被 URL 再次覆盖。
   const [locationState] = useState(() => runtime.autoQueryFromUrl ? readTrackingQueryLocationState() : undefined);
-  const [mode, updateMode] = useState<QueryMode>(locationState?.tab ?? initialMode);
+  const [mode, updateMode] = useState<QueryMode>(locationState?.trackingNumber || locationState?.orderNumber ? locationState.tab : initialMode);
   const [trackingNumber, setTrackingNumber] = useState(locationState?.trackingNumber || initialTrackingNumber);
   const [orderNumber, setOrderNumber] = useState(locationState?.orderNumber || initialOrderNumber);
   const [email, setEmail] = useState(locationState?.email ?? "");

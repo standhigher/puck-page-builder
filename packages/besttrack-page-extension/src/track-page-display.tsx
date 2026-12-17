@@ -4,6 +4,7 @@ import Autoplay from "embla-carousel-autoplay";
 import useEmblaCarousel from "embla-carousel-react";
 import type { ReadyToGoOrderItem, ReadyToGoRecommendation, ReadyToGoTrackingEvent, ReadyToGoTrackingStep } from "./ready-to-go";
 import type { TrackingPageAd } from "./tracking-page-runtime";
+import { mobileCanvas } from "./mobile-styles";
 import { formatRecommendationPrice } from "./tracking-block-model";
 // 默认进度算法已归到三模板共用模型；保留这个旧导出路径兼容现有引用。
 export { defaultProgress } from "./tracking-block-model";
@@ -408,7 +409,8 @@ export function RecommendationCards({ items }: { items: ReadyToGoRecommendation[
   };
 
   return <div aria-label="Recommended products carousel" style={{ position: "relative", marginLeft: "min(48px, 4%)", marginRight: "min(48px, 4%)" }}>
-    {!hideButtons && canScrollPrev ? <button type="button" aria-label="Previous" onClick={() => emblaApi?.scrollPrev()} style={{ ...buttonStyle, left: -40 }}>{arrow("15 18 9 12 15 6")}</button> : null}
+    <style>{`${mobileCanvas} .bt-recommendation-arrow { display: none !important; }`}</style>
+    {!hideButtons && canScrollPrev ? <button className="bt-recommendation-arrow" type="button" aria-label="Previous" onClick={() => emblaApi?.scrollPrev()} style={{ ...buttonStyle, left: -40 }}>{arrow("15 18 9 12 15 6")}</button> : null}
     <div ref={emblaRef} style={{ overflow: "hidden" }}>
       <div style={{ display: "flex" }}>
         {items.map((item) => {
@@ -430,7 +432,7 @@ export function RecommendationCards({ items }: { items: ReadyToGoRecommendation[
         })}
       </div>
     </div>
-    {!hideButtons && canScrollNext ? <button type="button" aria-label="Next" onClick={() => emblaApi?.scrollNext()} style={{ ...buttonStyle, right: -40 }}>{arrow("9 18 15 12 9 6")}</button> : null}
+    {!hideButtons && canScrollNext ? <button className="bt-recommendation-arrow" type="button" aria-label="Next" onClick={() => emblaApi?.scrollNext()} style={{ ...buttonStyle, right: -40 }}>{arrow("9 18 15 12 9 6")}</button> : null}
   </div>;
 }
 

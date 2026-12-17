@@ -1,3 +1,4 @@
+import { mobileCanvas, mobileStyles } from "./mobile-styles";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { type BlockEditorProps, type FieldProps } from "@standhigher/puck-page-builder/runtime";
 import { scrollToTrackingResult } from "./shopify/track-query";
@@ -114,12 +115,12 @@ const splitQueryStyles = `
 .bt-query-split__divider::before, .bt-query-split__divider::after { content: ""; height: 45px; border-left: 1px dashed #d1d1d1; }
 .bt-query-split__divider span { padding: 6px 0; text-transform: capitalize; }
 .bt-query-split-tabs { display: none; }
-@media (max-width: 749px) {
+${mobileStyles(749, `
   .bt-query-split-wrap { font-size: 15px; }
   .bt-query-split-title { margin-bottom: 20.1px; }
   .bt-query-split-hero { padding-top: 20.1px; }
-}
-@media (max-width: 632px) {
+`)}
+${mobileStyles(632, `
   .bt-query-split-title { text-align: center; }
   .bt-query-split-card { padding: 0; border: 0; }
   .bt-query-split-tabs { display: flex; }
@@ -130,7 +131,7 @@ const splitQueryStyles = `
   .bt-query-split__divider, .bt-query-split__pane[data-active="false"] { display: none; }
   .bt-query-split__form { max-width: none; }
   .bt-query-split__submit { width: 100%; }
-}
+`)}
 `;
 function isSpreadQueryLayout(props: Record<string, unknown>) {
   return text(props, "queryLayout") === "spread";
@@ -376,8 +377,8 @@ const progressIdentityStyles = `
   margin-inline: calc(0px - var(--pb-page-gutter, 0px));
 }
 @media (min-width: 641px) {
-  .bt-delivery-columns > :nth-child(2) { width: 100%; max-width: 500px; justify-self: end; }
-  .pb-web-renderer > [data-block-id]:has(.bt-delivery-columns) {
+  .bt-delivery-columns:where(:not(${mobileCanvas} *)) > :nth-child(2) { width: 100%; max-width: 500px; justify-self: end; }
+  .pb-web-renderer:where(:not(${mobileCanvas} *)) > [data-block-id]:has(.bt-delivery-columns) {
     margin-inline: calc(0px - var(--pb-page-gutter, 0px));
   }
 }
@@ -403,10 +404,10 @@ const progressIdentityStyles = `
 .bt-progress-identity--stack .bt-progress-identity__menu { order: -1; margin-right: 0; }
 .bt-progress-identity--stack .bt-progress-identity__label,
 .bt-progress-identity--stack .bt-progress-identity__label * { white-space: normal; overflow-wrap: anywhere; }
-@media (max-width: 640px) {
+${mobileStyles(640, `
   .bt-progress-content { --bt-progress-padding: 20px; }
   ${progressIdentityStackRules}
-}
+`)}
 @container (max-width: 640px) { ${progressIdentityStackRules} }
 `;
 
@@ -582,10 +583,12 @@ function SplitQueryDivider({ label }: { label: string }) {
   return <div className="bt-query-split__divider" role="separator" aria-label={label}><span>{label}</span></div>;
 }
 
+// Split 桌面同时显示两栏，移动端默认选中左侧的订单号查询。
+const splitQueryTabs = ["order", "tracking"] as const;
+
 function SplitQueryTabs({ mode, setMode, block }: { mode: "order" | "tracking"; setMode: (mode: "order" | "tracking") => void; block: Record<string, unknown> }) {
-  const tabs = ["order", "tracking"] as const;
   return <div className="bt-query-split-tabs" role="group" aria-label="Tracking method">
-    {tabs.map(tab => <button key={tab} type="button" aria-pressed={mode === tab} onClick={() => setMode(tab)}>
+    {splitQueryTabs.map(tab => <button key={tab} type="button" aria-pressed={mode === tab} onClick={() => setMode(tab)}>
       {tab === "tracking" ? text(block, "trackingTabLabel", "Tracking Number") : text(block, "orderTabLabel", "Order Number")}
     </button>)}
   </div>;
@@ -601,7 +604,7 @@ function splitSubmitStyle(props: Record<string, unknown>, disabled = false): CSS
 
 function ReadyToGoSplitQueryEditor(block: ReadyToGoEditorProps) {
   const heading = splitQueryHeading(block);
-  const [mode, setMode] = useState<"order" | "tracking">(block.defaultQueryMode === "order" ? "order" : "tracking");
+  const [mode, setMode] = useState<"order" | "tracking">(splitQueryTabs[0]);
   const inputStyleOverride = splitQueryInputStyle(block);
   return queryCardShell(block, true, <>
     <SplitQueryTabs mode={mode} setMode={setMode} block={block} />
@@ -765,20 +768,20 @@ function queryFieldError(message: string) {
 export function ReadyToGoQueryBlock(props: Record<string, unknown>) {
   const runtime = useReadyToGoRuntime();
   const copy = useTrackingCopy();
+  const spread = isSpreadQueryLayout(props);
   // 三套模板共用输入保留、trim 后非空校验、URL 同步和历史回填规则。
   // Ready-to-go 仅指定有效查询结束后的页面滚动目标，表单布局和配色仍留在本组件。
   const { mode, setMode, trackingNumber, setTrackingNumber, orderNumber, setOrderNumber, email, setEmail, localError, firstInvalidField, loading, submitDisabled, submit, submitMode } = useTrackingQueryForm({
     // 配置项仅作为 placeholder；实际查询值只来自用户输入、已启用的 URL 深链或历史回填。
     initialTrackingNumber: "",
     initialOrderNumber: "",
-    initialMode: text(props, "defaultQueryMode", "tracking") === "order" ? "order" : "tracking",
+    initialMode: spread ? splitQueryTabs[0] : text(props, "defaultQueryMode") === "order" ? "order" : "tracking",
     onComplete: scrollToCurrentTrackingResult
   });
   const submitLabel = text(props, "submitLabel", "Track Your Order");
   const trackingTabLabel = text(props, "trackingTabLabel", "Tracking Number");
   const orderTabLabel = text(props, "orderTabLabel", "Order Number");
   const emailLabel = text(props, "emailPlaceholder", "Email") || "Email";
-  const spread = isSpreadQueryLayout(props);
   const trackingError = firstInvalidField === "tracking" ? localError : "";
   const orderError = firstInvalidField === "order" || firstInvalidField === "email" ? localError : "";
   const heading = spread && localizedConfiguredText(splitQueryHeading(props), "Track Your Order", copy);

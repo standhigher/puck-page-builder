@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createExtensionRegistry, validatePageDocumentWithRegistry } from "../../puck-page-builder/src/core/extensions";
 import { canDeleteBlock } from "../../puck-page-builder/src/editor/policy";
 import { bestTrackDocumentValidationExtensions } from "./validation";
-import { ReadyToGoQueryBlock, ReadyToGoQueryEditor, ReadyToGoRuntimeProvider } from "./ready-to-go";
+import { ReadyToGoProgressEditor, ReadyToGoQueryBlock, ReadyToGoQueryEditor, ReadyToGoRuntimeProvider } from "./ready-to-go";
 import { bestTrackPageExtension, createReadyToGoSplitTemplate, createReadyToGoTemplate } from "./ready-to-go-definition";
 import type { TrackingPageQuery } from "./tracking-page-runtime";
 
@@ -23,7 +23,7 @@ describe("Ready-to-go Split template", () => {
       "besttrack.ready-to-go.delivery",
       "besttrack.ready-to-go.recommendations"
     ]);
-    expect(document?.blocks[0]?.props).toMatchObject({ queryLayout: "spread", heading: "Track Your Order", shadowStrength: "0", moduleRadius: "0px", inputRadius: "0%", buttonRadius: "0%" });
+    expect(document?.blocks[0]?.props).toMatchObject({ queryLayout: "spread", defaultQueryMode: "order", heading: "Track Your Order", shadowStrength: "0", moduleRadius: "0px", inputRadius: "0%", buttonRadius: "0%" });
     expect(original.blocks[0]?.props.queryLayout).toBeUndefined();
     expect(original.blocks[0]?.props.heading).toBe("");
     expect(original.blocks[0]?.props.shadowStrength).toBe("0");
@@ -43,6 +43,27 @@ describe("Ready-to-go Split template", () => {
       expect(validatePageDocumentWithRegistry(document, registryToCheck)).toEqual([]);
       recommendations.props.visible = "false";
       expect(validatePageDocumentWithRegistry(document, registryToCheck).map((issue) => issue.path)).toEqual(["blocks[3].props.visible"]);
+    }
+  });
+
+  it.each([createReadyToGoTemplate(), createReadyToGoSplitTemplate()])("shares mobile canvas styles with storefront breakpoints for $id", (template) => {
+    const query = template.create().blocks[0]!;
+    const { container } = render(
+      <div className="pb-canvas-frame" data-device="mobile">
+        <ReadyToGoQueryEditor {...query.props} blockId="query" selected onPropsChange={() => undefined} />
+        <ReadyToGoProgressEditor blockId="progress" selected={false} onPropsChange={() => undefined} />
+      </div>
+    );
+    const css = Array.from(container.querySelectorAll("style"), style => style.textContent).join(" ").replace(/\s+/g, " ");
+    const canvas = ':where(.pb-canvas-frame[data-device="mobile"])';
+    expect(css).toContain("@media (max-width: 640px)");
+    expect(css).toContain(`${canvas} { .bt-progress-content { --bt-progress-padding: 20px; }`);
+    expect(css).toContain(`${canvas} { .bt-translate-updates__trigger`);
+    if (query.props.queryLayout === "spread") {
+      expect(css).toContain("@media (max-width: 632px)");
+      expect(css).toContain(`${canvas} { .bt-query-split-title`);
+    } else {
+      expect(container.querySelector(".bt-query-split-tabs")).toBeNull();
     }
   });
 
@@ -79,6 +100,37 @@ describe("Ready-to-go Split template", () => {
     expect(status.parentElement).toBe(card.closest("section"));
     expect(card.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(status).toHaveStyle({ marginTop: "128px" });
+  });
+
+  it.each(["editor", "storefront"])("opens Split on Order Number and allows switching in the %s", surface => {
+    window.history.replaceState(null, "", "/");
+    render(
+      <ReadyToGoRuntimeProvider autoQueryFromUrl>
+        {surface === "editor"
+          ? <ReadyToGoQueryEditor queryLayout="spread" defaultQueryMode="tracking" blockId="query" selected onPropsChange={() => undefined} />
+          : <ReadyToGoQueryBlock queryLayout="spread" defaultQueryMode="tracking" />}
+      </ReadyToGoRuntimeProvider>
+    );
+    const [order, tracking] = document.querySelectorAll(".bt-query-split-tabs button");
+    expect(order).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(tracking!);
+    expect(tracking).toHaveAttribute("aria-pressed", "true");
+    expect(order).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("opens Split on Tracking Number when a tracking link supplies a number", () => {
+    window.history.replaceState(null, "", "/#tracking_number=BT-1001");
+    try {
+      render(
+        <ReadyToGoRuntimeProvider autoQueryFromUrl query={() => new Promise(() => undefined)}>
+          <ReadyToGoQueryBlock queryLayout="spread" defaultQueryMode="order" />
+        </ReadyToGoRuntimeProvider>
+      );
+      expect(document.querySelector('.bt-query-split-tabs [aria-pressed="true"]')).toHaveTextContent("Tracking Number");
+      expect(screen.getByLabelText("Tracking number")).toHaveValue("BT-1001");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("spreads tracking number and order number instead of using tabs", async () => {

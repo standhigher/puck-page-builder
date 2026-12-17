@@ -1,30 +1,33 @@
-# 画布文案改侧边栏
+# Ready-to-go Split 模板
 
 ## 背景和动机
 
-商家不应在画布虚线框里改标题、Tab、按钮和单号。画布只做预览和选中区块；文案在右侧属性面板改，并写回 PageDocument。
+模版中心需要新增一套模板。查询区不再用 Tab 切换，而是把 Tracking Number 和 Order Number 同时铺开；进度、配送、推荐和查单逻辑继续复用 Ready-to-go。铺开样式对齐参考图：标题在卡片外，左侧订单+邮箱，中间虚线「or」，右侧运单号。
 
 ## 关键挑战和分析
 
-- Ready-to-go / Branded / Sales 的 `InlineText` 和画布单号输入是虚线编辑来源。
-- Core 文本 `contenteditable` 和画布图片 URL 同样是页面内编辑。
-- 侧边栏 `fields` 已经存在，inspector → 画布预览仍要同步。
+- 两套模板共用 `besttrack.ready-to-go.*` 区块，避免复制业务逻辑。
+- 查询区块用 `props.queryLayout: "spread"` 区分布局；原 Ready-to-go 文档不写该字段，保持 Tab。
+- 铺开后两侧各自提交，仍走 `useTrackingQueryForm` 的 trim + 非空校验。
+- 画布 Split 编辑器不能调用 `useTrackingCopy`（无 RuntimeProvider）。
 
 ## 高层任务拆分
 
-1. 画布文案改为只读预览。
-2. 属性面板提示改为在侧边栏编辑。
-3. 改测试：画布不再 `onPropsChange` 文案。
+1. 注册 `besttrack.ready-to-go-split` 并在模版中心展示。
+2. 查询区铺开 Tracking Number / Order Number。
+3. 用测试覆盖模板注册、两侧提交和画布预览。
+4. 铺开查询区改成参考图的卡片布局。
 
 ## 项目状态看板
 
-- [x] 画布预览只读
-- [x] 测试更新并通过（ReadyToGo / EditorShell 相关 41 条）
+- [x] Split 模板注册与模版中心入口
+- [x] 查询区铺开布局
+- [x] 测试与浏览器验证
+- [x] 铺开查询区对齐参考图（待用户确认外观）
 
 ## 执行者反馈或请求帮助
 
-请刷新 `http://localhost:3000/page-builder`，选中 Order query：标题、Tab、单号、按钮不应再出现虚线输入。在右侧 Heading / Button label 等字段改文案，画布预览应跟着变。Shopify Admin 里那份是已发布包，本地改动不会出现在那个嵌入页，除非重新发版。
+铺开查询区已改成参考图结构：标题在卡片外，左订单号+邮箱，中虚线 or，右运单号；输入和按钮更紧凑，Powered by 靠右。原 Ready-to-go 仍是 Tab。请打开预览确认后标记完成。
 
-`huabu` 已快进到 `main`（`dbcff14`，Core `0.10.0` / 扩展 `0.4.0`），画布只读改动已叠回最新代码，尚未提交。
-
-已去掉 `.pb-canvas-stage` 的 24px 内边距。请刷新编辑器，预览框应贴齐画布舞台边缘。
+- Split 预览：http://localhost:3000/templates/besttrack.ready-to-go-split/preview
+- 原 Ready-to-go：http://localhost:3000/templates/besttrack.ready-to-go/preview

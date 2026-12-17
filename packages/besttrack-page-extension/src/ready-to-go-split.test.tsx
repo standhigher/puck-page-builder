@@ -46,7 +46,7 @@ describe("Ready-to-go Split template", () => {
     }
   });
 
-  it.each([createReadyToGoTemplate(), createReadyToGoSplitTemplate()])("shares mobile canvas styles with storefront breakpoints for $id", (template) => {
+  it.each([createReadyToGoTemplate(), createReadyToGoSplitTemplate()])("shares responsive styles between canvas and storefront for $id", (template) => {
     const query = template.create().blocks[0]!;
     const { container } = render(
       <div className="pb-canvas-frame" data-device="mobile">
@@ -60,8 +60,11 @@ describe("Ready-to-go Split template", () => {
     expect(css).toContain(`${canvas} { .bt-progress-content { --bt-progress-padding: 20px; }`);
     expect(css).toContain(`${canvas} { .bt-translate-updates__trigger`);
     if (query.props.queryLayout === "spread") {
-      expect(css).toContain("@media (max-width: 632px)");
-      expect(css).toContain(`${canvas} { .bt-query-split-title`);
+      expect(css).toContain("container: bt-split / inline-size");
+      expect(css).toContain("@container bt-split (max-width: 632px) { .bt-query-split-title");
+      const labels = ".bt-query-split__label";
+      expect(container.querySelectorAll(labels)).toHaveLength(3);
+      expect(css).toContain(`${labels} { display: none; }`);
     } else {
       expect(container.querySelector(".bt-query-split-tabs")).toBeNull();
     }
@@ -102,7 +105,7 @@ describe("Ready-to-go Split template", () => {
     expect(status).toHaveStyle({ marginTop: "128px" });
   });
 
-  it.each(["editor", "storefront"])("opens Split on Order Number and allows switching in the %s", surface => {
+  it.each(["editor", "storefront"])("opens Split on Tracking Number and allows switching in the %s", surface => {
     window.history.replaceState(null, "", "/");
     render(
       <ReadyToGoRuntimeProvider autoQueryFromUrl>
@@ -111,11 +114,11 @@ describe("Ready-to-go Split template", () => {
           : <ReadyToGoQueryBlock queryLayout="spread" defaultQueryMode="tracking" />}
       </ReadyToGoRuntimeProvider>
     );
-    const [order, tracking] = document.querySelectorAll(".bt-query-split-tabs button");
-    expect(order).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(tracking!);
+    const [tracking, order] = document.querySelectorAll(".bt-query-split-tabs button");
     expect(tracking).toHaveAttribute("aria-pressed", "true");
-    expect(order).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(order!);
+    expect(order).toHaveAttribute("aria-pressed", "true");
+    expect(tracking).toHaveAttribute("aria-pressed", "false");
   });
 
   it("opens Split on Tracking Number when a tracking link supplies a number", () => {
@@ -143,14 +146,12 @@ describe("Ready-to-go Split template", () => {
 
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     const tabs = Array.from(document.querySelectorAll(".bt-query-split-tabs button"));
-    expect(tabs.map(tab => tab.textContent)).toEqual(["Order Number", "Tracking Number"]);
+    expect(tabs.map(tab => tab.textContent)).toEqual(["Tracking Number", "Order Number"]);
     expect(screen.getByRole("heading", { name: "Track Your Order" })).toBeInTheDocument();
     expect(screen.getByRole("separator", { name: "or" })).toBeInTheDocument();
     const trackingForm = screen.getByRole("form", { name: "Tracking number query" });
     const orderForm = screen.getByRole("form", { name: "Order number query" });
-    const forms = screen.getAllByRole("form");
-    expect(forms[0]).toBe(orderForm);
-    expect(forms[1]).toBe(trackingForm);
+    expect(screen.getAllByRole("form")).toEqual([trackingForm, orderForm]);
     expect(within(trackingForm).getByLabelText("Tracking number")).toHaveAttribute("placeholder", "Tracking Number");
     expect(within(orderForm).getByLabelText("Order number")).toHaveAttribute("placeholder", "Order Number");
     expect(within(orderForm).getByLabelText("Email")).toHaveAttribute("placeholder", "Email");
@@ -241,9 +242,13 @@ describe("Ready-to-go Split template", () => {
 
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     const tabs = Array.from(document.querySelectorAll(".bt-query-split-tabs button"));
-    expect(tabs.map(tab => tab.textContent)).toEqual(["Order Number", "Tracking Number"]);
+    expect(tabs.map(tab => tab.textContent)).toEqual(["Tracking Number", "Order Number"]);
     expect(screen.getByRole("heading", { name: "Track Your Order" })).toBeInTheDocument();
     expect(screen.getByRole("separator", { name: "or" })).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/^Canvas .* number placeholder$/)).toEqual([
+      screen.getByLabelText("Canvas tracking number placeholder"),
+      screen.getByLabelText("Canvas order number placeholder")
+    ]);
     expect(screen.getByLabelText("Canvas tracking number placeholder")).toHaveValue("Enter a tracking number");
     expect(screen.getByLabelText("Canvas order number placeholder")).toHaveValue("Enter an order number");
     expect(screen.getByLabelText("Canvas email placeholder")).toHaveValue("Email used at checkout");

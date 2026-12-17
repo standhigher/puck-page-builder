@@ -98,8 +98,8 @@ const queryStyles = `.bt-query-card input:not([data-ready-to-go-editor-field]):f
 const splitQueryStyles = `
 .pb-web-renderer > [data-block-id]:has(.bt-query-split-hero) { margin-inline: calc(0px - var(--pb-page-gutter, 0px)); }
 .pb-web-renderer > [data-block-id]:first-child:has(.bt-query-split-hero) { margin-top: calc(0px - var(--pb-page-padding, 0px)); }
-.bt-query-split-hero { padding: 26.8px 16px 32px; background: #fafaf9; }
-.bt-query-split-wrap { width: min(1200px, 100%); min-width: 0; font: 400 16px/1.8 Helvetica, Arial, sans-serif; letter-spacing: .6px; color: var(--bt-module-text-color, rgb(0 0 0 / 75%)); }
+.bt-query-split-hero { container: bt-split / inline-size; padding-bottom: 32px; background: #fafaf9; }
+.bt-query-split-wrap { width: min(1200px, 100% - 32px); padding-top: 26.8px; min-width: 0; font: 400 16px/1.8 Helvetica, Arial, sans-serif; letter-spacing: .6px; color: var(--bt-module-text-color, rgb(0 0 0 / 75%)); }
 .bt-query-split-title { margin: 0 0 26.8px; font: 700 30px/36px Helvetica, Arial, sans-serif; letter-spacing: inherit; color: var(--bt-module-text-color, #000); text-align: left; overflow-wrap: anywhere; }
 .bt-query-split-card { padding: 30px 20px; border: 1px solid #e6e6e6; }
 .bt-query-split { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; width: 100%; }
@@ -115,23 +115,23 @@ const splitQueryStyles = `
 .bt-query-split__divider::before, .bt-query-split__divider::after { content: ""; height: 45px; border-left: 1px dashed #d1d1d1; }
 .bt-query-split__divider span { padding: 6px 0; text-transform: capitalize; }
 .bt-query-split-tabs { display: none; }
-${mobileStyles(749, `
-  .bt-query-split-wrap { font-size: 15px; }
+@container bt-split (max-width: 749px) {
+  .bt-query-split-wrap { padding-top: 20.1px; font-size: 15px; }
   .bt-query-split-title { margin-bottom: 20.1px; }
-  .bt-query-split-hero { padding-top: 20.1px; }
-`)}
-${mobileStyles(632, `
+}
+@container bt-split (max-width: 632px) {
   .bt-query-split-title { text-align: center; }
   .bt-query-split-card { padding: 0; border: 0; }
   .bt-query-split-tabs { display: flex; }
   .bt-query-split-tabs button { flex: 1; min-width: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; border: 0; border-bottom: 3px solid transparent; padding: 15.5px 0; cursor: pointer; overflow-wrap: anywhere; }
-  .bt-query-split-tabs button[aria-pressed="true"] { border-color: currentColor; }
+  .bt-query-split-tabs button[aria-pressed=true] { border-color: currentColor; }
   .bt-query-split { display: block; border-top: 1px solid #e6e6e6; padding-top: 20px; }
   .bt-query-split__pane { padding: 0; }
-  .bt-query-split__divider, .bt-query-split__pane[data-active="false"] { display: none; }
+  .bt-query-split__label { display: none; }
+  .bt-query-split__divider, .bt-query-split__pane[data-active=false] { display: none; }
   .bt-query-split__form { max-width: none; }
   .bt-query-split__submit { width: 100%; }
-`)}
+}
 `;
 function isSpreadQueryLayout(props: Record<string, unknown>) {
   return text(props, "queryLayout") === "spread";
@@ -583,8 +583,8 @@ function SplitQueryDivider({ label }: { label: string }) {
   return <div className="bt-query-split__divider" role="separator" aria-label={label}><span>{label}</span></div>;
 }
 
-// Split 桌面同时显示两栏，移动端默认选中左侧的订单号查询。
-const splitQueryTabs = ["order", "tracking"] as const;
+// 窄屏标签沿用双栏顺序，默认选中第一栏。
+const splitQueryTabs = ["tracking", "order"] as const;
 
 function SplitQueryTabs({ mode, setMode, block }: { mode: "order" | "tracking"; setMode: (mode: "order" | "tracking") => void; block: Record<string, unknown> }) {
   return <div className="bt-query-split-tabs" role="group" aria-label="Tracking method">
@@ -609,6 +609,16 @@ function ReadyToGoSplitQueryEditor(block: ReadyToGoEditorProps) {
   return queryCardShell(block, true, <>
     <SplitQueryTabs mode={mode} setMode={setMode} block={block} />
     <div className="bt-query-split">
+      <div className="bt-query-split__pane" data-active={mode === "tracking"}>
+        <div className="bt-query-split__form">
+          <div className="bt-query-split__field">
+            <div className="bt-query-split__label"><InlineText block={block} name="trackingTabLabel" fallback="Tracking Number" /></div>
+            <CanvasPlaceholderInput block={block} name="defaultTrackingNumber" value={readyToGoTrackingPlaceholder(block)} label="Canvas tracking number placeholder" extraStyle={inputStyleOverride} />
+          </div>
+          <div className="bt-query-split__submit" style={splitSubmitStyle(block)}><InlineText block={block} name="submitLabel" fallback="Track Your Order" /></div>
+        </div>
+      </div>
+      <SplitQueryDivider label="or" />
       <div className="bt-query-split__pane" data-active={mode === "order"}>
         <div className="bt-query-split__form">
           <div className="bt-query-split__field">
@@ -620,16 +630,6 @@ function ReadyToGoSplitQueryEditor(block: ReadyToGoEditorProps) {
             <CanvasPlaceholderInput block={block} name="emailPlaceholder" value={text(block, "emailPlaceholder", "Email")} label="Canvas email placeholder" extraStyle={inputStyleOverride} />
           </div>
           <div className="bt-query-split__submit" style={splitSubmitStyle(block)}><span>{text(block, "submitLabel", "Track Your Order")}</span></div>
-        </div>
-      </div>
-      <SplitQueryDivider label="or" />
-      <div className="bt-query-split__pane" data-active={mode === "tracking"}>
-        <div className="bt-query-split__form">
-          <div className="bt-query-split__field">
-            <div className="bt-query-split__label"><InlineText block={block} name="trackingTabLabel" fallback="Tracking Number" /></div>
-            <CanvasPlaceholderInput block={block} name="defaultTrackingNumber" value={readyToGoTrackingPlaceholder(block)} label="Canvas tracking number placeholder" extraStyle={inputStyleOverride} />
-          </div>
-          <div className="bt-query-split__submit" style={splitSubmitStyle(block)}><InlineText block={block} name="submitLabel" fallback="Track Your Order" /></div>
         </div>
       </div>
     </div>
@@ -790,6 +790,17 @@ export function ReadyToGoQueryBlock(props: Record<string, unknown>) {
   const body = spread ? <>
     <SplitQueryTabs mode={mode} setMode={setMode} block={props} />
     <div className="bt-query-split">
+      <div className="bt-query-split__pane" data-active={mode === "tracking"}>
+        <form className="bt-query-split__form" aria-label="Tracking number query" onSubmit={submitMode("tracking")}>
+          <div className="bt-query-split__field">
+            <label htmlFor="ready-to-go-tracking-number" className="bt-query-split__label">{trackingTabLabel}</label>
+            <input id="ready-to-go-tracking-number" aria-label="Tracking number" value={trackingNumber} onChange={(event) => setTrackingNumber(event.target.value)} placeholder={readyToGoTrackingPlaceholder(props)} style={splitInput} />
+          </div>
+          {trackingError ? queryFieldError(trackingError) : null}
+          <button type="submit" disabled={submitDisabled} className="bt-query-split__submit" style={splitSubmitStyle(props, submitDisabled)}>{submitLabel}</button>
+        </form>
+      </div>
+      <SplitQueryDivider label={orLabel} />
       <div className="bt-query-split__pane" data-active={mode === "order"}>
         <form className="bt-query-split__form" aria-label="Order number query" onSubmit={submitMode("order")}>
           <div className="bt-query-split__field">
@@ -801,17 +812,6 @@ export function ReadyToGoQueryBlock(props: Record<string, unknown>) {
             <input id="ready-to-go-email" aria-label="Email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={text(props, "emailPlaceholder", "Email")} style={splitInput} />
           </div>
           {orderError ? queryFieldError(orderError) : null}
-          <button type="submit" disabled={submitDisabled} className="bt-query-split__submit" style={splitSubmitStyle(props, submitDisabled)}>{submitLabel}</button>
-        </form>
-      </div>
-      <SplitQueryDivider label={orLabel} />
-      <div className="bt-query-split__pane" data-active={mode === "tracking"}>
-        <form className="bt-query-split__form" aria-label="Tracking number query" onSubmit={submitMode("tracking")}>
-          <div className="bt-query-split__field">
-            <label htmlFor="ready-to-go-tracking-number" className="bt-query-split__label">{trackingTabLabel}</label>
-            <input id="ready-to-go-tracking-number" aria-label="Tracking number" value={trackingNumber} onChange={(event) => setTrackingNumber(event.target.value)} placeholder={readyToGoTrackingPlaceholder(props)} style={splitInput} />
-          </div>
-          {trackingError ? queryFieldError(trackingError) : null}
           <button type="submit" disabled={submitDisabled} className="bt-query-split__submit" style={splitSubmitStyle(props, submitDisabled)}>{submitLabel}</button>
         </form>
       </div>

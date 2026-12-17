@@ -10,7 +10,7 @@ export {
   type ReadyToGoTrackingEvent,
   type ReadyToGoTrackingStep
 } from "./ready-to-go";
-export { bestTrackPageExtension, createReadyToGoTemplate, readyToGoTemplatePolicy } from "./ready-to-go-definition";
+export { bestTrackPageExtension, createReadyToGoSplitTemplate, createReadyToGoTemplate, readyToGoSplitTemplatePolicy, readyToGoTemplatePolicy } from "./ready-to-go-definition";
 export { bestTrackBrandedExtension, brandedTemplatePolicy, createBrandedTemplate } from "./branded-definition";
 export {
   BrandedRuntimeProvider,

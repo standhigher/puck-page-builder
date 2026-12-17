@@ -10,7 +10,11 @@ const registry = createExtensionRegistry([bestTrackPageExtension]);
 const document = registry.getTemplate("besttrack.ready-to-go")!.create();
 ```
 
-模板创建出的页面是普通 `PageDocument`，可在编辑器修改并保存。查询、进度、配送不可删除或复制；推荐商品不可复制，可以删除，删掉后仍可从区块库加回。没有数据时可隐藏内容。之后的模板升级不会自动覆盖已有页面或补齐历史缺块。三套模板的共享范围与兼容边界见 [Ready-to-go 共用基础能力](./ready-to-go-shared-foundation.md)。
+模板创建出的页面是普通 `PageDocument`，可在编辑器修改并保存。查询、进度、配送不可删除或复制；推荐商品不可复制。两个 Ready-to-go 模板都通过左侧区块列表的眼睛按钮切换推荐商品的显示状态。关闭时保留选品、样式和区块顺序，画布、预览与发布页均隐藏该区块。旧文档缺少 `props.visible` 时默认显示，已删除的区块仍可从区块库加回。没有数据时可隐藏内容。之后的模板升级不会自动覆盖已有页面或补齐历史缺块。三套模板的共享范围与兼容边界见 [Ready-to-go 共用基础能力](./ready-to-go-shared-foundation.md)。
+
+另有内置模板 `besttrack.ready-to-go-split`（Ready-to-go Split），复用同一组区块和查单逻辑。查询区改为卡片式铺开：标题在卡片外，左侧运单号、中间虚线分隔「or」、右侧订单号和邮箱；两侧各自提交。查询区块通过 `props.queryLayout: "spread"` 切换布局；原 Ready-to-go 文档不写该字段，桌面端和移动端都使用原版 Tab 布局及配置的圆角。画布和前台共用同一套表单。查询区宽度不超过 632px 时，双栏切换为标签布局，运单号在前且默认选中，订单号在后。Split 新建页默认标题 `Track Your Order`、按钮文案 `Track Your Order`、卡片圆角 `0px`、输入框和按钮圆角均为 `0%`、阴影强度 `0`。桌面查询卡片最大宽度为 1200px，两侧表单各自居中，宽度上限为 264px。切换标签或调整画布宽度时保留输入。
+
+Ready-to-go 与 Ready-to-go Split 共用扩展包中的查询动画布局。查询时动画在查询卡片下方居中显示，随内容高度自动占位，查询结束后收起。宿主无需为动画设置绝对定位或额外的底部间距。
 
 配送信息区块提供“显示承运商”（Show carrier）开关，位于 Inspector 中 Carrier heading 字段卡片的标题行右侧，保存为 `besttrack.ready-to-go.delivery` 的 `props.showCarrier` 布尔值。开关关闭时 Carrier heading 输入框禁用。新页面默认开启；旧文档缺少字段时继续显示。Carrier 区域只显示承运商名称，不显示目的地；缺少承运商时显示“暂无信息”（Not available），语言跟随查单页 Runtime 的 `locale`。关闭后，Carrier 标题和承运商名称一起收起，画布、预览与发布页使用相同规则。该配置只控制 Ready-to-go 的承运商区域，查询、物流时间线、包裹内容和广告保持各自原有展示规则。
 
@@ -26,11 +30,11 @@ const document = registry.getTemplate("besttrack.ready-to-go")!.create();
 | `moduleRadius` | 订单查询 | `16px` | Tab 查询卡片圆角，单位 px；其他区块不提供此控件。 |
 | `inputRadius` | 订单查询 | `33.33%` | 输入框圆润程度，0 为直角、100% 为胶囊形；默认外观仍为 8px。 |
 | `buttonRadius` | 订单查询 | `27.59%` | 按钮圆润程度，0 为直角、100% 为胶囊形；默认外观仍为 8px。 |
-| `shadowStrength` | 订单查询 | `"100"` | Tab 查询卡片阴影强度，范围 0–100；0 无阴影，100 保持原有阴影，中间值按比例降低透明度。 |
+| `shadowStrength` | 订单查询 | `"0"` | 查询卡片阴影强度，范围 0–100。0 无阴影，100 为最大强度。 |
 | `imageRadius` | 配送信息、推荐商品 | `8px` | 商品图片和广告图片的圆角，单位 px。 |
 | `verticalSpacing` | 订单查询、配送信息 | 查询模块 `0px` | 模块上下额外间距，单位 px，叠加在区块自身间距之外。查询卡片内部顶部内边距为 `28px`，外层查询区上下内边距各为 `48px`。 |
 
-阴影强度滑块显示百分比，重置为 100%。旧文档缺少强度时默认 100%；旧 `hideShadow: true` 仍按 0% 显示和渲染。配置 `shadowStrength` 后优先使用该值，旧隐藏选项不再显示。
+阴影强度滑块以百分比显示，重置为 0%。缺少 `shadowStrength` 或值为空时默认不显示阴影，已保存的有效强度按原值渲染。
 
 输入框和按钮圆角保存带 `%` 后缀的 0–100 数值，分别映射到 0–24px 和 0–29px，适配现有 48px 和 58px 高度。圆角和阴影强度的百分比滑块统一显示四舍五入后的整数，调整步长为 1%；已有小数配置仍按原值渲染，打开编辑器不会改写，重置仍写回原有默认值。旧文档的 `px` 或无后缀数值继续按像素渲染，滑块按最大有效圆角换算为百分比，不自动改写旧值。
 

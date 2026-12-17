@@ -4,7 +4,7 @@ import type { FieldConfig, ValidationIssue } from "@standhigher/puck-page-builde
 /** Radius and vertical spacing share one upper bound in the inspector and in saved documents. */
 export const READY_TO_GO_MODULE_STYLE_LIMIT = 100;
 export const READY_TO_GO_SHADOW_FIELD = "besttrack.ready-to-go.shadow-strength";
-export const READY_TO_GO_DEFAULT_SHADOW_STRENGTH = "100";
+export const READY_TO_GO_DEFAULT_SHADOW_STRENGTH = "0";
 export const READY_TO_GO_PIXEL_FIELD = "besttrack.ready-to-go.pixel";
 export const READY_TO_GO_DEFAULT_MODULE_RADIUS = "16px";
 export const READY_TO_GO_INPUT_RADIUS_FIELD = "besttrack.ready-to-go.input-radius";
@@ -14,6 +14,12 @@ export const READY_TO_GO_BUTTON_RADIUS_MAX = 29;
 // Preserve the previous visual default of approximately 8px while storing the new percentage value.
 export const READY_TO_GO_DEFAULT_INPUT_RADIUS = "33.33%";
 export const READY_TO_GO_DEFAULT_BUTTON_RADIUS = "27.59%";
+export const READY_TO_GO_SPLIT_QUERY_STYLE = {
+  moduleRadius: "0px",
+  inputRadius: "0%",
+  buttonRadius: "0%",
+  submitButtonColor: "#121212"
+} as const;
 export const READY_TO_GO_DEFAULT_VERTICAL_SPACING = "0px";
 
 const IMAGE_RADIUS_BLOCK_TYPES: readonly string[] = ["besttrack.ready-to-go.delivery", "besttrack.ready-to-go.recommendations"];
@@ -38,6 +44,13 @@ export function readyToGoContrastTextColor(background: unknown): string | undefi
 
 export function readyToGoBlockHasImageRadius(type: string) {
   return IMAGE_RADIUS_BLOCK_TYPES.includes(type);
+}
+
+/** Ready-to-go Split persists this on the query block; missing values keep the original Tab layout. */
+export function validateReadyToGoQueryLayout(props: Record<string, unknown>): ValidationIssue[] {
+  const value = props.queryLayout;
+  if (value === undefined || value === "tabs" || value === "spread") return [];
+  return [{ path: "props.queryLayout", message: "Query layout must be tabs or spread." }];
 }
 
 /** Field names stay identical to the earlier BestTrack host fields so saved page_config documents keep working. */
@@ -110,7 +123,7 @@ export function readyToGoShadowStrengthValue(value: unknown): number | undefined
 }
 
 export function readyToGoShadowStrength(props: Readonly<Record<string, unknown>>) {
-  return readyToGoShadowStrengthValue(props.shadowStrength) ?? (props.hideShadow === true ? 0 : Number(READY_TO_GO_DEFAULT_SHADOW_STRENGTH));
+  return readyToGoShadowStrengthValue(props.shadowStrength) ?? Number(READY_TO_GO_DEFAULT_SHADOW_STRENGTH);
 }
 
 export function readyToGoQueryShadow(props: Readonly<Record<string, unknown>>) {

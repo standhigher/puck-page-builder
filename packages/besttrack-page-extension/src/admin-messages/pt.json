@@ -20,6 +20,7 @@
   "editor.blocks.progress": "Progresso",
   "editor.blocks.delivery": "Entrega",
   "editor.blocks.recommendations": "Recomendações",
+  "editor.fields.query.heading": "Título",
   "editor.fields.query.trackingTabLabel": "Etiqueta do número de acompanhamento",
   "editor.fields.query.orderTabLabel": "Etiqueta do número da encomenda",
   "editor.fields.query.defaultTrackingNumber": "Texto de exemplo do número de acompanhamento",

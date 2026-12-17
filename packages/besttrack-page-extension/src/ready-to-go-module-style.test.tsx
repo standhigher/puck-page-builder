@@ -45,7 +45,7 @@ describe("Ready-to-go module style fields", () => {
     if (type === "besttrack.ready-to-go.query") {
       expect(fields).not.toHaveProperty("defaultQueryMode");
       expect(defaultProps.defaultQueryMode).toBe("tracking");
-      expect(defaultProps).toMatchObject({ moduleRadius: "16px", inputRadius: "33.33%", buttonRadius: "27.59%", hideShadow: false, shadowStrength: "100", verticalSpacing: "0px" });
+      expect(defaultProps).toMatchObject({ moduleRadius: "16px", inputRadius: "33.33%", buttonRadius: "27.59%", hideShadow: false, shadowStrength: "0", verticalSpacing: "0px" });
     } else {
       expect(defaultProps).toMatchObject({ moduleRadius: "", verticalSpacing: "" });
     }
@@ -169,20 +169,6 @@ describe("Ready-to-go module style rendering", () => {
     expect(card).toHaveStyle({ borderRadius: "16px" });
   });
 
-  it.each(["storefront", "canvas"])("hides only the query card shadow on the %s", (target) => {
-    const query = (hideShadow: boolean) => <ReadyToGoRuntimeProvider>{target === "canvas"
-      ? <ReadyToGoQueryEditor blockId="query" selected={false} onPropsChange={() => undefined} hideShadow={hideShadow} />
-      : <ReadyToGoQueryBlock hideShadow={hideShadow} />
-    }</ReadyToGoRuntimeProvider>;
-    const { rerender } = render(query(false));
-    const card = screen.getByRole("region", { name: "Ready-to-go tracking query" });
-    expect(card.style.boxShadow).not.toBe("none");
-    rerender(query(true));
-    expect(card).toHaveStyle({ boxShadow: "none" });
-    rerender(query(false));
-    expect(card.style.boxShadow).not.toBe("none");
-  });
-
   it.each(["storefront", "canvas"])("scales shadow opacity consistently on the %s", (target) => {
     const query = (props: Record<string, unknown>) => <ReadyToGoRuntimeProvider>{target === "canvas"
       ? <ReadyToGoQueryEditor blockId="query" selected={false} onPropsChange={() => undefined} {...props} />
@@ -190,7 +176,9 @@ describe("Ready-to-go module style rendering", () => {
     }</ReadyToGoRuntimeProvider>;
     const { rerender } = render(query({}));
     const card = screen.getByRole("region", { name: "Ready-to-go tracking query" });
-    expect(card.style.boxShadow).toBe("0 8px 24px rgba(0, 0, 0, 0.12)");
+    expect(card.style.boxShadow).toBe("none");
+    rerender(query({ hideShadow: false }));
+    expect(card.style.boxShadow).toBe("none");
     for (const [shadowStrength, expected] of [["0", "none"], ["50", "0 8px 24px rgba(0, 0, 0, 0.06)"], ["100", "0 8px 24px rgba(0, 0, 0, 0.12)"]]) {
       rerender(query({ shadowStrength, hideShadow: true }));
       expect(card.style.boxShadow).toBe(expected);

@@ -15,6 +15,7 @@ export function WebRenderer({ document, className, registry }: WebRendererProps)
   return <main className={className ?? "pb-web-renderer"} data-page-id={document.pageId} lang={document.settings.locale} style={toThemeStyle(pageTheme) as CSSProperties}>
     {document.blocks.map((block) => {
       const definition = registry?.getBlock(block.type);
+      if (definition?.visibilityProp && block.props[definition.visibilityProp] === false) return null;
       const variant = definition?.variants?.find((item) => item.id === block.variant);
       const style = toThemeStyle(mergeThemeTokens(template?.theme, document.theme, variant?.theme, block.style)) as CSSProperties;
       if (block.type === "core.text") return <section key={block.id} data-block-id={block.id} data-block-variant={block.variant} style={style} className="pb-web-renderer__text"><p>{typeof block.props.content === "string" ? block.props.content : ""}</p></section>;

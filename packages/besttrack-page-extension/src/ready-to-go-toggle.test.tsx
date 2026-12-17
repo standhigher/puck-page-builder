@@ -107,7 +107,7 @@ describe("Ready-to-go Carrier inspector toggle", () => {
   it.each([
     { field: "inputRadius", label: "Input radius (%)", saved: "54.18%", displayed: "54", edited: "55", storedEdit: "55%", defaultValue: "33.33%", defaultDisplay: "33" },
     { field: "buttonRadius", label: "Button radius (%)", saved: "55.17%", displayed: "55", edited: "56", storedEdit: "56%", defaultValue: "27.59%", defaultDisplay: "28" },
-    { field: "shadowStrength", label: "Shadow strength (%)", saved: "99.8", displayed: "100", edited: "99", storedEdit: "99", defaultValue: "100", defaultDisplay: "100" }
+    { field: "shadowStrength", label: "Shadow strength (%)", saved: "0.2", displayed: "0", edited: "1", storedEdit: "1", defaultValue: "0", defaultDisplay: "0" }
   ])("shows whole percentages for saved $field without rewriting fractional values", async ({ field, label, saved, displayed, edited, storedEdit, defaultValue, defaultDisplay }) => {
     const onDocumentChange = vi.fn<(document: PageDocument) => void>();
     const initialDocument = createPageDocument({ pageId: "fractional-percent", blocks: [{ id: "delivery", type: "besttrack.ready-to-go.query", version: 1, props: { [field]: saved } }] });
@@ -144,9 +144,9 @@ describe("Ready-to-go Carrier inspector toggle", () => {
     });
     const view = render(editor({ initialDocument, onDocumentChange, autoSave: true, autoSaveDelayMs: 1, draftRevision: 1, draftPersistence: { saveDraft }, publishAction: { publish } }));
     const slider = await screen.findByRole("slider", { name: "Shadow strength (%)" });
-    expect(slider).toHaveValue(hideShadow ? "0" : "100");
-    expect(slider).toHaveAttribute("aria-valuetext", hideShadow ? "0%" : "100%");
-    expect(slider).toHaveStyle({ "--pb-range-progress": hideShadow ? "0%" : "100%" });
+    expect(slider).toHaveValue("0");
+    expect(slider).toHaveAttribute("aria-valuetext", "0%");
+    expect(slider).toHaveStyle({ "--pb-range-progress": "0%" });
     expect(screen.queryByRole("switch", { name: "Hide shadow" })).not.toBeInTheDocument();
     expect(onDocumentChange.mock.lastCall?.[0]).toEqual(initialDocument);
     fireEvent.change(slider, { target: { value: "50" } });
@@ -154,16 +154,15 @@ describe("Ready-to-go Carrier inspector toggle", () => {
     expect(slider).toHaveStyle({ "--pb-range-progress": "50%" });
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onDocumentChange.mock.lastCall?.[0].blocks[0]!.props).not.toHaveProperty("shadowStrength");
-    expect(slider).toHaveValue(hideShadow ? "0" : "100");
-    expect(slider).toHaveStyle({ "--pb-range-progress": hideShadow ? "0%" : "100%" });
+    expect(slider).toHaveValue("0");
+    expect(slider).toHaveStyle({ "--pb-range-progress": "0%" });
     fireEvent.click(screen.getByRole("button", { name: "Redo" }));
     expect(slider).toHaveValue("50");
     expect(slider).toHaveStyle({ "--pb-range-progress": "50%" });
     fireEvent.click(slider.closest(".pb-inspector-field")!.querySelector<HTMLButtonElement>("button[aria-label=\"Reset to default\"]")!);
-    expect(slider).toHaveValue("100");
-    expect(slider).toHaveStyle({ "--pb-range-progress": "100%" });
-    expect(onDocumentChange.mock.lastCall?.[0].blocks[0]!.props.shadowStrength).toBe("100");
-    fireEvent.change(slider, { target: { value: "0" } });
+    expect(slider).toHaveValue("0");
+    expect(slider).toHaveStyle({ "--pb-range-progress": "0%" });
+    expect(onDocumentChange.mock.lastCall?.[0].blocks[0]!.props.shadowStrength).toBe("0");
     await waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(1));
     expect(saveDraft.mock.calls[0]![0].document.blocks[0]!.props.shadowStrength).toBe("0");
     await waitFor(() => expect(screen.getByTestId("page-document-editor")).toHaveAttribute("data-dirty", "false"));

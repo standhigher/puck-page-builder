@@ -584,7 +584,7 @@ function InspectorProductsControl({ value, disabled, picker, pageId, blockId, i1
   const products = parseProductReferences(value);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const preview = products.slice(0, 4);
+  const preview = products.slice(0, 8);
   return <div className="pb-product-picker" data-testid="product-picker">
     <div className="pb-product-picker__summary">
       {preview.length ? <span className="pb-product-picker__thumbs" aria-hidden="true">{preview.map((product, index) => <span key={product.id} className="pb-product-picker__thumb" style={{ zIndex: preview.length - index }}>{product.imageUrl ? <img src={product.imageUrl} alt="" /> : <span className="pb-product-picker__thumb-fallback" />}</span>)}</span> : null}

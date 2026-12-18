@@ -54,6 +54,7 @@ const registry = createExtensionRegistry([{
     fields: {
       buttonColor: { field: "acme.text", label: "Button color", control: "color", group: "Style" },
       spacing: { field: "acme.own-label", label: "Spacing (px)", group: "Style" },
+      products: { field: "acme.products", label: "Products", control: "products" },
       note: { field: "acme.plain", label: "Note", group: "Style" }
     },
     render: { web: () => null }
@@ -66,6 +67,17 @@ function editor(props: Record<string, unknown>, onDocumentChange = vi.fn(), admi
 }
 
 describe("PageDocumentEditorShell inspector controls", () => {
+  it("previews the first eight selected products in order and keeps the full count", async () => {
+    const products = ["5", "4", "3", "2", "1", "8", "7", "6", "9"].map((id) => ({
+      id, imageUrl: `https://example.test/${id}.jpg`
+    }));
+    render(editor({ products }));
+    const picker = await screen.findByTestId("product-picker");
+    expect(Array.from(picker.querySelectorAll("img"), (image) => image.src))
+      .toEqual(products.slice(0, 8).map((product) => product.imageUrl));
+    expect(picker).toHaveTextContent("9 products");
+  });
+
   it("shows color fields as a swatch with the label on the same row", async () => {
     render(editor({}));
     const swatch = await screen.findByLabelText("Button color");

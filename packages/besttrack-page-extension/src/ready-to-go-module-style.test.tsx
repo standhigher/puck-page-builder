@@ -68,8 +68,24 @@ describe("Ready-to-go module style fields", () => {
     expect(Object.keys(definition("besttrack.ready-to-go.delivery").fields)).toEqual(["heading", "contentsHeading", "carrierHeading", "adImageUrl", "adLinkUrl", "backgroundColor", "imageRadius", "verticalSpacing"]);
   });
 
-  it("keeps only background and image radius styles for recommended products", () => {
-    expect(Object.keys(definition("besttrack.ready-to-go.recommendations").fields)).toEqual(["heading", "products", "backgroundColor", "imageRadius"]);
+  it("puts display style before background and image radius for recommended products", () => {
+    const block = definition("besttrack.ready-to-go.recommendations");
+    expect(Object.keys(block.fields)).toEqual(["heading", "products", "displayStyle", "backgroundColor", "imageRadius"]);
+    expect(block.fields.displayStyle.group).toBe("Style");
+    expect(block.defaultProps.displayStyle).toBe("carousel");
+  });
+
+  it.each(Object.entries(registries))("validates recommendation layouts with the %s registry", (_name, registry) => {
+    const doc = documentWith("besttrack.ready-to-go.recommendations", {});
+    const props = doc.blocks[0].props;
+    delete props.displayStyle;
+    expect(validatePageDocumentWithRegistry(doc, registry)).toEqual([]);
+    for (const style of ["carousel", "grid"]) {
+      props.displayStyle = style;
+      expect(validatePageDocumentWithRegistry(doc, registry)).toEqual([]);
+    }
+    props.displayStyle = "unknown";
+    expect(validatePageDocumentWithRegistry(doc, registry).map(issue => issue.path)).toEqual(["blocks[0].props.displayStyle"]);
   });
 
   it.each(Object.entries(registries))("accepts pixel values up to 100 with the %s registry", (_name, registry) => {

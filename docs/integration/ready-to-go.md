@@ -14,6 +14,8 @@ const document = registry.getTemplate("besttrack.ready-to-go")!.create();
 
 另有内置模板 `besttrack.ready-to-go-split`（Ready-to-go Split），复用同一组区块和查单逻辑。查询区改为卡片式铺开：标题在卡片外，左侧运单号、中间虚线分隔「or」、右侧订单号和邮箱；两侧各自提交。查询区块通过 `props.queryLayout: "spread"` 切换布局；原 Ready-to-go 文档不写该字段，桌面端和移动端都使用原版 Tab 布局及配置的圆角。画布和前台共用同一套表单。查询区宽度不超过 632px 时，双栏切换为标签布局，运单号在前且默认选中，订单号在后。Split 新建页默认标题 `Track Your Order`、按钮文案 `Track Your Order`、卡片圆角 `0px`、输入框和按钮圆角均为 `0%`、阴影强度 `0`。桌面查询卡片最大宽度为 1200px，两侧表单各自居中，宽度上限为 264px。切换标签或调整画布宽度时保留输入。
 
+订单查询区块的属性面板仅在 Ready-to-go Split 中显示 Heading。原版 Ready-to-go 隐藏该字段，保留旧文档中已保存的标题值。
+
 Ready-to-go 与 Ready-to-go Split 共用扩展包中的查询动画布局。查询时动画在查询卡片下方居中显示，随内容高度自动占位，查询结束后收起。宿主无需为动画设置绝对定位或额外的底部间距。
 
 配送信息区块提供“显示承运商”（Show carrier）开关，位于 Inspector 中 Carrier heading 字段卡片的标题行右侧，保存为 `besttrack.ready-to-go.delivery` 的 `props.showCarrier` 布尔值。开关关闭时 Carrier heading 输入框禁用。新页面默认开启；旧文档缺少字段时继续显示。Carrier 区域只显示承运商名称，不显示目的地；缺少承运商时显示“暂无信息”（Not available），语言跟随查单页 Runtime 的 `locale`。关闭后，Carrier 标题和承运商名称一起收起，画布、预览与发布页使用相同规则。该配置只控制 Ready-to-go 的承运商区域，查询、物流时间线、包裹内容和广告保持各自原有展示规则。
@@ -31,6 +33,7 @@ Ready-to-go 与 Ready-to-go Split 共用扩展包中的查询动画布局。查�
 | `inputRadius` | 订单查询 | `33.33%` | 输入框圆润程度，0 为直角、100% 为胶囊形；默认外观仍为 8px。 |
 | `buttonRadius` | 订单查询 | `27.59%` | 按钮圆润程度，0 为直角、100% 为胶囊形；默认外观仍为 8px。 |
 | `shadowStrength` | 订单查询 | `"0"` | 查询卡片阴影强度，范围 0–100。0 无阴影，100 为最大强度。 |
+| `displayStyle` | 推荐商品 | `carousel` | 轮播式保留原有自动播放和左右切换。列表式（`grid`）按选品顺序全部展开，桌面每行 4 件、平板 3 件、手机 2 件。旧文档缺省时使用轮播式。 |
 | `imageRadius` | 配送信息、推荐商品 | `8px` | 商品图片和广告图片的圆角，单位 px。 |
 | `verticalSpacing` | 订单查询、配送信息 | 查询模块 `0px` | 模块上下额外间距，单位 px，叠加在区块自身间距之外。查询卡片内部顶部内边距为 `28px`，外层查询区上下内边距各为 `48px`。 |
 
@@ -40,7 +43,7 @@ Ready-to-go 与 Ready-to-go Split 共用扩展包中的查询动画布局。查�
 
 查询模块新建时写入上述默认值；旧文档缺失或空值时，滑块显示对应默认值，重置也写回该默认值。已有自定义值（包括 `0`）保持不变。其他区块仍保留原有的空值继承规则。
 
-像素字段为空表示沿用对应默认值；图片圆角默认显示和重置为 8px；有值时必须是 0–100 之间的数字，可带 `px` 后缀。输入框只接受数字和小数点，超过 100 的输入不会写入。编辑器和服务端校验入口（`@standhigher/besttrack-page-extension/validation`）使用同一套规则，非法值无法保存或发布。进度区块的 Style 分组仅显示背景色和进度色，移除字体颜色控件，文字统一按模块背景自动选择黑色或白色，不再提供模块圆角和上下间距控件；配送信息不提供模块圆角，仅保留图片圆角和上下间距；推荐商品的 Style 分组仅保留背景色和图片圆角；旧文档保存的这些样式字段继续兼容。
+像素字段为空表示沿用对应默认值；图片圆角默认显示和重置为 8px；有值时必须是 0–100 之间的数字，可带 `px` 后缀。输入框只接受数字和小数点，超过 100 的输入不会写入。编辑器和服务端校验入口（`@standhigher/besttrack-page-extension/validation`）使用同一套规则，非法值无法保存或发布。进度区块的 Style 分组仅显示背景色和进度色，移除字体颜色控件，文字统一按模块背景自动选择黑色或白色，不再提供模块圆角和上下间距控件；配送信息不提供模块圆角，仅保留图片圆角和上下间距；推荐商品的 Style 分组依次提供展示样式、背景色和图片圆角；旧文档保存的这些样式字段继续兼容。
 
 画布和发布页都会把有效样式写到区块外层的 `<div data-module-style>` 上，并通过 `--pb-color-background`、`--bt-module-text-color`、`--pb-radius`、`--pb-image-radius` 传给区块内部。背景色按相对亮度计算黑白文字的对比度，选用较高者；作用域仅限当前模块，画布、预览与正式 Web 共用同一规则。标题、运单号、物流节点、日期、商品文案和承运商均跟随自动配色。查询卡片、输入框、翻译菜单、预计送达卡片、Reorder 按钮和商品提示框等独立背景表面保留自身配色。已有 `textColor` 仍可读取和校验，但有有效模块背景时不参与配色，也不会被改写；缺少或无效背景时保留旧文字颜色兜底。订单查询的 `moduleRadius` 直接应用于 Tab 查询卡片，不改变外层区块、输入框或按钮的圆角；为空时卡片恢复默认 16px。有模块样式时，区块不再绘制底部分隔线。区块本身没有内容时（例如查询前的进度区、没有商品的推荐区）不会输出外层容器。
 
@@ -112,7 +115,7 @@ Ready-to-go 只换了 PageDocument + WebRenderer 渲染链路。`transport` 路�
 - 进度、物流时间、预计送达、`ad_config` 按原页面规则映射
 - 表单只校验非空，文案与原页面一致
 - URL 深链读写 `tracking_number` / `order_number` / `email`（search 优先，hash 回退）
-- 独立 `POST /products/recommend`，默认请求体 `{ page: 1, page_size: 20 }`；App Proxy Base Path 按店铺配置由宿主添加。推荐区复用原页 Embla 轮播（loop、3 秒自动播放、悬停暂停、左右箭头）
+- 独立 `POST /products/recommend`，默认请求体 `{ page: 1, page_size: 20 }`；App Proxy Base Path 按店铺配置由宿主添加。推荐区在轮播式下复用原页 Embla 轮播（loop、3 秒自动播放、悬停暂停、左右箭头）
 - 未传入 `watermark` 时沿用原 powered-by 隐藏规则
 
 自定义 `query` 仍可用于 Mock、测试或新的 Consumer Runtime；一旦传入 `query`，就不再走 `/track/query`。

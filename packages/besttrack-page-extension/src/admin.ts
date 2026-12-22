@@ -88,6 +88,9 @@ export function getReadyToGoEditorCopy(adminLocale?: string) {
       recommendations: {
         heading: t("editor.fields.recommendations.heading"),
         products: t("editor.fields.recommendations.products"),
+        displayStyle: t("editor.fields.recommendations.displayStyle"),
+        carousel: t("editor.fields.recommendations.carousel"),
+        grid: t("editor.fields.recommendations.grid"),
       },
       style: {
         backgroundColor: t("editor.fields.style.backgroundColor"),

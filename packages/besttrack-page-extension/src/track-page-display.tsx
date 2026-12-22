@@ -240,7 +240,7 @@ function StepIcon({ name, done }: { name: ReadyToGoTrackingStep["icon"]; done: b
   return <svg {...common}><path fill={fill} fillRule="evenodd" d="M18.852 6.187a1.05 1.05 0 0 1 .154 1.264l-8.161 10.63a1.35 1.35 0 0 1-2.177.081L4.99 13.444a1.05 1.05 0 0 1 1.431-1.534l3.188 4.176 7.98-10.187a1.05 1.05 0 0 1 1.263-.712Z" /></svg>;
 }
 
-export function ProductImage({ src, alt, size = 60 }: { src?: string; alt: string; size?: number }) {
+export function ProductImage({ src, alt, size = 60 }: { src?: string; alt: string; size?: number | "100%" }) {
   const [failed, setFailed] = useState(false);
   const safeSrc = safeImageUrl(src);
   const box: CSSProperties = {
@@ -339,12 +339,54 @@ export function PackageContents({ items }: { items: ReadyToGoOrderItem[] }) {
   </div>;
 }
 
-/**
- * Ready-to-go 保留轮播交互，Branded/Sales 可使用自己的网格；商品选择由调用方共用模型完成。
- * 这里仅接收最终列表，并复用统一价格格式，避免展示组件把查单数据误当作推荐来源。
- */
-export function RecommendationCards({ items }: { items: ReadyToGoRecommendation[] }) {
+function RecommendationCard({ item, grid = false }: { item: ReadyToGoRecommendation; grid?: boolean }) {
   const { currencySymbol } = useTrackingRuntime();
+  const size = grid ? "100%" : 262;
+  const href = safeHref(item.href);
+  const displayPrice = item.displayPrice ?? formatRecommendationPrice(item.price, currencySymbol);
+  const card = <>
+    <div style={{ width: size, height: grid ? "auto" : size, ...(grid && { aspectRatio: "1", boxSizing: "border-box" }), maxWidth: "100%", borderRadius: "var(--pb-image-radius, 8px)", border: "1px solid #E3E3E3", overflow: "hidden", background: "#fff" }}>
+      <ProductImage src={item.imageUrl} alt={item.title} size={size} />
+    </div>
+    <div style={{ padding: "12px 8px", textAlign: "center", fontSize: 14 }}>
+      <p style={{ margin: 0, color: "var(--bt-module-text-color, #334155)" }}>{item.title}</p>
+      {displayPrice ? <p style={{ margin: "4px 0 0", fontWeight: 600, color: "var(--bt-module-text-color, #0f172a)" }}>{displayPrice}</p> : null}
+      {item.description ? <p style={{ margin: "4px 0 0", color: "var(--bt-module-text-color, #64748b)", fontSize: 13 }}>{item.description}</p> : null}
+    </div>
+  </>;
+  return href ? <a href={href} style={{ display: "block", width: size, maxWidth: "100%", textDecoration: "none", color: "inherit" }}>{card}</a> : <div style={{ width: size, maxWidth: "100%" }}>{card}</div>;
+}
+
+const recommendationGridStyles = `
+.bt-recommendation-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1024px) {
+  .bt-recommendation-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+}
+@media (max-width: 640px) {
+  .bt-recommendation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+}
+.pb-canvas-frame[data-device=desktop] .bt-recommendation-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.pb-canvas-frame[data-device=tablet] .bt-recommendation-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.pb-canvas-frame[data-device=mobile] .bt-recommendation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+`;
+
+export function RecommendationCards({ items, grid = false }: { items: ReadyToGoRecommendation[]; grid?: boolean }) {
+  if (!items.length) return null;
+  if (!grid) return <RecommendationCarousel items={items} />;
+  return <>
+    <style>{recommendationGridStyles}</style>
+    <div className="bt-recommendation-grid" aria-label="Recommended products grid">
+      {items.map((item) => <RecommendationCard key={item.id} item={item} grid />)}
+    </div>
+  </>;
+}
+
+function RecommendationCarousel({ items }: { items: ReadyToGoRecommendation[] }) {
   // 保留 Ready-to-go 的轮播规则：每 3 秒前进一项，悬停暂停；拖动或点击不会永久关闭自动播放。
   // 插件实例在挂载期间保持稳定，避免商品或查询状态重渲染时重建计时器。
   const autoplay = useMemo(() => Autoplay({ delay: 3000, stopOnInteraction: false, stopOnMouseEnter: true }), []);
@@ -383,8 +425,6 @@ export function RecommendationCards({ items }: { items: ReadyToGoRecommendation[
     return () => media.removeEventListener("change", update);
   }, []);
 
-  if (items.length === 0) return null;
-
   const arrow = (points: string) => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <polyline points={points} />
@@ -413,23 +453,9 @@ export function RecommendationCards({ items }: { items: ReadyToGoRecommendation[
     {!hideButtons && canScrollPrev ? <button className="bt-recommendation-arrow" type="button" aria-label="Previous" onClick={() => emblaApi?.scrollPrev()} style={{ ...buttonStyle, left: -40 }}>{arrow("15 18 9 12 15 6")}</button> : null}
     <div ref={emblaRef} style={{ overflow: "hidden" }}>
       <div style={{ display: "flex" }}>
-        {items.map((item) => {
-          const href = safeHref(item.href);
-          const displayPrice = item.displayPrice ?? formatRecommendationPrice(item.price, currencySymbol);
-          const card = <>
-            <div style={{ width: 262, height: 262, maxWidth: "100%", borderRadius: "var(--pb-image-radius, 8px)", border: "1px solid #E3E3E3", overflow: "hidden", background: "#fff" }}>
-              <ProductImage src={item.imageUrl} alt={item.title} size={262} />
-            </div>
-            <div style={{ padding: "12px 8px", textAlign: "center", fontSize: 14 }}>
-              <p style={{ margin: 0, color: "var(--bt-module-text-color, #334155)" }}>{item.title}</p>
-              {displayPrice ? <p style={{ margin: "4px 0 0", fontWeight: 600, color: "var(--bt-module-text-color, #0f172a)" }}>{displayPrice}</p> : null}
-              {item.description ? <p style={{ margin: "4px 0 0", color: "var(--bt-module-text-color, #64748b)", fontSize: 13 }}>{item.description}</p> : null}
-            </div>
-          </>;
-          return <div key={item.id} style={{ flex: "0 0 286px", minWidth: 0, paddingRight: 24, boxSizing: "border-box" }}>
-            {href ? <a href={href} style={{ display: "block", width: 262, maxWidth: "100%", textDecoration: "none", color: "inherit" }}>{card}</a> : <div style={{ width: 262, maxWidth: "100%" }}>{card}</div>}
-          </div>;
-        })}
+        {items.map((item) => <div key={item.id} style={{ flex: "0 0 286px", minWidth: 0, paddingRight: 24, boxSizing: "border-box" }}>
+          <RecommendationCard item={item} />
+        </div>)}
       </div>
     </div>
     {!hideButtons && canScrollNext ? <button className="bt-recommendation-arrow" type="button" aria-label="Next" onClick={() => emblaApi?.scrollNext()} style={{ ...buttonStyle, right: -40 }}>{arrow("9 18 15 12 9 6")}</button> : null}

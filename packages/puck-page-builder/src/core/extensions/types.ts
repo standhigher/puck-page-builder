@@ -48,6 +48,8 @@ export type FieldConfig = {
   control?: "text" | "textarea" | "url" | "color" | "products" | "asset";
   description?: string;
   group?: string;
+  /** Controls inspector visibility only. Saved values and validation are unchanged. */
+  visibleInInspector?: (blockProps: Readonly<Record<string, JsonValue>>) => boolean;
   /** Host-owned setting; never written to PageDocument props. */
   persist?: boolean;
   /** Kept for compatibility; it participates in the built-in validation. */
@@ -79,6 +81,8 @@ export type FieldProps<T = unknown> = {
   /** Inspector context for accessible custom controls and read-only sessions. */
   label?: string;
   disabled?: boolean;
+  /** Inspector language, independent of storefront content. */
+  adminLocale?: string;
   /** Localized accessible name for a reset-to-default button, in the inspector's admin language. */
   resetLabel?: string;
 };

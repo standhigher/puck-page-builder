@@ -5,7 +5,7 @@ import { scrollToTrackingResult } from "./shopify/track-query";
 import { useTrackingRuntime as useReadyToGoRuntime, type TrackingRecentQuery as ReadyToGoRecentQuery } from "./tracking-runtime";
 import { useTrackingQueryForm } from "./tracking-query-form";
 import { configuredRecommendations, recommendationItems, previewTrackingPageResult as previewReadyToGoTracking, trackingEvents as eventsFrom, trackingSteps, trackingSelection, trackingBlockState } from "./tracking-block-model";
-import { progressIdentityGap, shouldStackProgressIdentity } from "./ready-to-go-layout";
+import { isSpreadQueryLayout, progressIdentityGap, shouldStackProgressIdentity } from "./ready-to-go-layout";
 // 保留原来的公开名称，实际与 Branded、Sales 指向同一个 Provider 和 Context。
 // 宿主只需在页面外包一份 Provider，查询、进度、配送和推荐区块即可订阅同一组状态。
 export { TrackingRuntimeProvider as ReadyToGoRuntimeProvider } from "./tracking-runtime";
@@ -133,9 +133,6 @@ const splitQueryStyles = `
   .bt-query-split__submit { width: 100%; }
 }
 `;
-function isSpreadQueryLayout(props: Record<string, unknown>) {
-  return text(props, "queryLayout") === "spread";
-}
 function queryFormCardStyle(props: Record<string, unknown>, editor = false): CSSProperties {
   const base = editor ? editorFormCardStyle : formCardStyle;
   return isSpreadQueryLayout(props) ? { display: "flex", flexDirection: "column", width: "100%", boxSizing: "border-box", background: "transparent" } : base;
@@ -733,13 +730,13 @@ export function ReadyToGoDeliveryEditor(block: ReadyToGoEditorProps) {
 }
 
 export function ReadyToGoRecommendationsEditor(block: ReadyToGoEditorProps) {
-  // 画布用演示商品展示未配置时的轮播外观；这不是 Web 查询失败时的推荐兜底。
+  // 画布用演示商品展示未配置时的推荐布局；这不是 Web 查询失败时的推荐兜底。
   const selected = configuredRecommendations(block.products);
   const items = selected.length ? selected : previewReadyToGoTracking().recommendations ?? [];
   return <ModuleFrame style={readyToGoModuleStyle(block, true)}><section aria-label="Ready-to-go recommendations editor" style={{ ...pageFont, background: "var(--pb-color-background, #fff)", color: "var(--bt-module-text-color, var(--pb-color-text, #0f172a))" }}>
     <div style={contentWidth}>
       <h3 style={{ margin: 0, textAlign: "center", fontSize: 20, lineHeight: "20px", fontWeight: 700, color: "var(--bt-module-text-color, inherit)" }}><InlineText block={block} name="heading" fallback="You may also like..." /></h3>
-      <div style={{ marginTop: 24 }}><RecommendationCards items={items} /></div>
+      <div style={{ marginTop: 24 }}><RecommendationCards items={items} grid={block.displayStyle === "grid"} /></div>
     </div>
   </section></ModuleFrame>;
 }
@@ -900,7 +897,7 @@ export function ReadyToGoRecommendationsBlock(props: Record<string, unknown>) {
   return <ModuleFrame style={readyToGoModuleStyle(props, true)}><SectionShell title={heading} bordered={false}>
     <div style={contentWidth}>
       <h3 style={{ margin: 0, textAlign: "center", fontSize: 20, lineHeight: "20px", fontWeight: 700, color: "var(--bt-module-text-color, inherit)" }}>{heading}</h3>
-      <div style={{ marginTop: 24 }}><RecommendationCards items={items} /></div>
+      <div style={{ marginTop: 24 }}><RecommendationCards items={items} grid={props.displayStyle === "grid"} /></div>
     </div>
   </SectionShell></ModuleFrame>;
 }

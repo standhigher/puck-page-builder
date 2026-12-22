@@ -46,6 +46,11 @@ export function readyToGoBlockHasImageRadius(type: string) {
   return IMAGE_RADIUS_BLOCK_TYPES.includes(type);
 }
 
+export function validateRecommendationStyle({ displayStyle }: Record<string, unknown>): ValidationIssue[] {
+  if (displayStyle === undefined || displayStyle === "carousel" || displayStyle === "grid") return [];
+  return [{ path: "props.displayStyle", message: "Recommendation style must be carousel or grid." }];
+}
+
 /** Ready-to-go Split persists this on the query block; missing values keep the original Tab layout. */
 export function validateReadyToGoQueryLayout(props: Record<string, unknown>): ValidationIssue[] {
   const value = props.queryLayout;

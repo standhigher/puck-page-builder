@@ -3,7 +3,7 @@ import { isValidTrackingNumber } from "./tracking-page-runtime";
 import { isSafeTrackingPageUrl } from "./tracking-page-url";
 import { isShopifyResourceReference } from "./shopify-resource-contract";
 import { validateReadyToGoDeliveryProps } from "./ready-to-go-delivery-props";
-import { readyToGoModuleStyleFields, validateReadyToGoModuleStyle, validateReadyToGoQueryLayout } from "./ready-to-go-module-style";
+import { readyToGoModuleStyleFields, validateReadyToGoModuleStyle, validateReadyToGoQueryLayout, validateRecommendationStyle } from "./ready-to-go-module-style";
 
 const textField: FieldConfig = { field: "besttrack.validation.text", control: "text" };
 const colorField: FieldConfig = { field: "besttrack.validation.color", control: "color" };
@@ -94,7 +94,7 @@ const readyToGoContracts: BlockDefinition[] = [
     ...readyToGoDeliveryContract,
     fields: { ...readyToGoDeliveryContract.fields, showCarrier: { field: "besttrack.validation.boolean" } }
   },
-  { ...readyToGoBlock("besttrack.ready-to-go.recommendations", ["heading", "products"], ["default", "grid"], undefined, ["products"]), visibilityProp: "visible" }
+  { ...readyToGoBlock("besttrack.ready-to-go.recommendations", ["heading", "products", "displayStyle"], ["default", "grid"], validateRecommendationStyle, ["products"]), visibilityProp: "visible" }
 ];
 
 const brandedContracts: BlockDefinition[] = [

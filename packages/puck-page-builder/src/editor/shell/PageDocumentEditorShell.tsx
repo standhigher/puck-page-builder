@@ -625,7 +625,7 @@ function InspectorField({ name, field, value, defaultValue, blockProps, toggleVa
   return <div className="pb-inspector-field" data-control={field.control ?? "custom"}>
     {controlOwnsLabel ? null : <div className="pb-inspector-field__heading"><Text as="p" variant="bodySm" fontWeight="semibold">{label}</Text>{description}</div>}
     {field.toggle && onToggleChange ? <InspectorToggle label={field.toggle.label} checked={toggleOn} disabled={disabled} onChange={onToggleChange} /> : null}
-    {field.control === "products" ? <InspectorProductsControl value={value} disabled={controlDisabled} picker={productPicker} pageId={pageId} blockId={blockId} i18n={i18n} onChange={onChange} /> : field.control === "asset" ? <InspectorAssetControl value={value} disabled={controlDisabled} picker={assetPicker} pageId={pageId} blockId={blockId} i18n={i18n} onChange={onChange} /> : field.control === "color" ? <InspectorColorControl label={label} value={value} defaultValue={defaultValue} disabled={controlDisabled} i18n={i18n} onChange={(next) => onChange(next)} /> : field.control ? <InspectorTextControl i18n={i18n} label={label} value={value} control={field.control} maxLength={field.validation?.maxLength} disabled={controlDisabled} onChange={(next) => onChange(next)} /> : Field ? <Field value={value} defaultValue={defaultValue} blockProps={blockProps} onChange={onChange} label={label} disabled={controlDisabled} resetLabel={i18n.t("resetToDefault")} /> : null}
+    {field.control === "products" ? <InspectorProductsControl value={value} disabled={controlDisabled} picker={productPicker} pageId={pageId} blockId={blockId} i18n={i18n} onChange={onChange} /> : field.control === "asset" ? <InspectorAssetControl value={value} disabled={controlDisabled} picker={assetPicker} pageId={pageId} blockId={blockId} i18n={i18n} onChange={onChange} /> : field.control === "color" ? <InspectorColorControl label={label} value={value} defaultValue={defaultValue} disabled={controlDisabled} i18n={i18n} onChange={(next) => onChange(next)} /> : field.control ? <InspectorTextControl i18n={i18n} label={label} value={value} control={field.control} maxLength={field.validation?.maxLength} disabled={controlDisabled} onChange={(next) => onChange(next)} /> : Field ? <Field value={value} defaultValue={defaultValue} blockProps={blockProps} onChange={onChange} label={label} disabled={controlDisabled} adminLocale={i18n.locale} resetLabel={i18n.t("resetToDefault")} /> : null}
     {controlOwnsLabel ? description : null}
     {issues.map((issue) => <Text key={issue.message} as="p" variant="bodySm" tone="critical">{issue.message}</Text>)}
   </div>;
@@ -675,13 +675,14 @@ function DocumentInspector({ settings, pageId, assetPicker, productPicker, i18n,
   const [assetError, setAssetError] = useState<string | null>(null);
   const [selectingAsset, setSelectingAsset] = useState(false);
   const definition = registry?.getBlock(block.type);
-  const groupedFields = definition ? Object.entries(definition.fields).reduce<Record<string, Array<[string, FieldConfig]>>>((groups, entry) => {
+  const visibleFields = Object.entries(definition?.fields ?? {}).filter(([, field]) => field.visibleInInspector?.(block.props) !== false);
+  const groupedFields = visibleFields.reduce<Record<string, Array<[string, FieldConfig]>>>((groups, entry) => {
     const [name, field] = entry;
     const configuredField = inspectorFieldConfig(name, field, i18n);
     const group = configuredField.group ?? "Content";
     (groups[group] ??= []).push([name, configuredField]);
     return groups;
-  }, {}) : {};
+  }, {});
   return <div className="pb-inspector" data-testid="document-inspector">
     <header className="pb-inspector__header" title={block.type}><span className="pb-inspector__icon" aria-hidden="true"><Icon source={blockTypeIcon(block.type, registry)} /></span><div><Text as="p" variant="headingSm">{blockLabel(block, registry, i18n)}</Text><Text as="p" variant="bodySm" tone="subdued">{definition?.category ?? i18n.t("coreBlock")}</Text></div></header>
     {block.type === "core.text" ? <InspectorSection title={i18n.t("content")}><InspectorField name="content" field={{ field: "", label: i18n.t("textContent"), control: "textarea", description: i18n.t("longTextHelp") }} value={block.props.content} registry={registry} disabled={disabled} productPicker={productPicker} pageId={pageId} blockId={block.id} i18n={i18n} onChange={(content) => onChange({ content })} /></InspectorSection> : null}
@@ -698,7 +699,7 @@ function DocumentInspector({ settings, pageId, assetPicker, productPicker, i18n,
       }
     })()}>{selectingAsset ? i18n.t("selectingAsset") : i18n.t("selectAsset")}</Button>{assetError ? <Text as="p" variant="bodySm" tone="critical">{assetError}</Text> : null}</> : null}</InspectorSection> : null}
     {Object.entries(groupedFields).map(([group, fields]) => <InspectorSection key={group} title={inspectorGroupLabel(group, i18n)} defaultOpen={group !== "Advanced"}>{fields.map(([name, field]) => <InspectorField key={name} name={name} field={field} value={field.persist === false ? settings?.values[name] : block.props[name]} defaultValue={field.persist === false ? undefined : definition?.defaultProps[name]} blockProps={field.persist === false ? undefined : block.props} toggleValue={field.toggle ? block.props[field.toggle.prop] : undefined} onToggleChange={field.toggle ? (checked) => onChange({ [field.toggle!.prop]: checked }) : undefined} registry={registry} disabled={disabled || (field.persist === false && (!settings || Boolean(settings.disabled)))} assetPicker={assetPicker} productPicker={productPicker} pageId={pageId} blockId={block.id} i18n={i18n} onChange={(value) => field.persist === false ? settings?.onChange(name, value) : onChange({ [name]: value })} />)}</InspectorSection>)}
-    {Object.values(definition?.fields ?? {}).some((field) => field.persist === false) ? settings?.footer : null}
+    {visibleFields.some(([, field]) => field.persist === false) ? settings?.footer : null}
     {appearanceControls && definition?.variants?.length ? <InspectorSection title={i18n.t("appearance")}><Select label={i18n.t("variant")} options={definition.variants.map((variant) => ({ label: variant.label, value: variant.id }))} value={block.variant} disabled={disabled} onChange={(variant) => onPresentationChange({ variant, style: block.style })} /></InspectorSection> : null}
     {appearanceControls && definition ? <InspectorSection title={i18n.t("styleOverrides")} defaultOpen={false}>{appearanceTokens.map(([token, label]) => <TextField key={token} label={i18n.t(label)} value={block.style[token] ?? ""} placeholder={i18n.t("inheritStyle")} autoComplete="off" disabled={disabled} onChange={(value) => {
       const style: ThemeTokens = { ...block.style };

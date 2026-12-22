@@ -1,3 +1,7 @@
+export function isSpreadQueryLayout(props: Readonly<Record<string, unknown>>) {
+  return props.queryLayout === "spread";
+}
+
 export const progressIdentityGap = 12;
 
 /** 整卡居中要左右各留一列给语言按钮；按钮内缩后，左右列不够宽就改成上下布局。 */

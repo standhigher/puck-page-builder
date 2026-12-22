@@ -1,7 +1,9 @@
 import { DeliveryIcon, ProductIcon, SearchIcon, StatusIcon } from "@shopify/polaris-icons";
 import { createPageDocument, validateFieldValue, type BlockDefinition, type FieldConfig, type JsonValue, type PageBuilderExtension, type TemplateDefinition } from "@standhigher/puck-page-builder/runtime";
+import { RecommendationStyleField } from "./recommendation-style-field";
+import { isSpreadQueryLayout } from "./ready-to-go-layout";
 import { ReadyToGoDeliveryBlock, ReadyToGoDeliveryEditor, ReadyToGoPixelField, ReadyToGoInputRadiusField, ReadyToGoButtonRadiusField, ReadyToGoShadowStrengthField, ReadyToGoProgressBlock, ReadyToGoProgressEditor, ReadyToGoQueryBlock, ReadyToGoQueryEditor, ReadyToGoRecommendationsBlock, ReadyToGoRecommendationsEditor, ReadyToGoTextField, ReadyToGoToggleField } from "./ready-to-go";
-import { READY_TO_GO_SPLIT_QUERY_STYLE, READY_TO_GO_INPUT_RADIUS_FIELD, READY_TO_GO_BUTTON_RADIUS_FIELD, READY_TO_GO_SHADOW_FIELD, READY_TO_GO_PIXEL_FIELD, readyToGoModuleStyleDefaults, readyToGoModuleStyleFields, validateReadyToGoModuleStyle, validateReadyToGoQueryLayout } from "./ready-to-go-module-style";
+import { READY_TO_GO_SPLIT_QUERY_STYLE, READY_TO_GO_INPUT_RADIUS_FIELD, READY_TO_GO_BUTTON_RADIUS_FIELD, READY_TO_GO_SHADOW_FIELD, READY_TO_GO_PIXEL_FIELD, readyToGoModuleStyleDefaults, readyToGoModuleStyleFields, validateReadyToGoModuleStyle, validateReadyToGoQueryLayout, validateRecommendationStyle } from "./ready-to-go-module-style";
 import { defineTemplatePolicy } from "./template-policy";
 
 const text = (label: string, options: Partial<FieldConfig> = {}) => ({ field: "besttrack.ready-to-go.text", label, control: "text" as const, ...options });
@@ -52,7 +54,7 @@ const readyToGoBlocks: BlockDefinition[] = withTemplatePolicy(([
     variants: [{ id: "default", label: "Default" }],
     validate: validateReadyToGoQueryLayout,
     fields: {
-      heading: text("Heading", { validation: { maxLength: 52 } }),
+      heading: text("Heading", { visibleInInspector: isSpreadQueryLayout, validation: { maxLength: 52 } }),
       submitLabel: text("Button label", { validation: { maxLength: 52 } }),
       submitButtonColor: { field: "besttrack.ready-to-go.text", label: "Button color", control: "color" as const, group: "Style" },
       // 保留已保存文档的字段名；这两项只配置输入框提示文案，不是查询初值。
@@ -110,13 +112,15 @@ const readyToGoBlocks: BlockDefinition[] = withTemplatePolicy(([
     visibilityProp: "visible",
     category: "BestTrack Ready-to-go",
     targets: ["web"],
-    defaultProps: { heading: "You may also like...", products: [] },
+    defaultProps: { heading: "You may also like...", products: [], displayStyle: "carousel" },
     defaultVariant: "default",
     variants: [{ id: "default", label: "Default" }, { id: "grid", label: "Grid", theme: { "color.surface": "#ffffff" } }],
     fields: {
       heading: text("Heading", { validation: { maxLength: 100 } }),
-      products: { field: "besttrack.ready-to-go.products", label: "推荐商品 (Store)", control: "products", group: "Content" }
+      products: { field: "besttrack.ready-to-go.products", label: "推荐商品 (Store)", control: "products", group: "Content" },
+      displayStyle: { field: "besttrack.ready-to-go.recommendation-style", label: "Display style", group: "Style" }
     },
+    validate: validateRecommendationStyle,
     render: { web: ReadyToGoRecommendationsBlock, editor: ReadyToGoRecommendationsEditor }
   }
 ] satisfies BlockDefinition[] as BlockDefinition[]).map(withModuleStyle), ["besttrack.ready-to-go.query", "besttrack.ready-to-go.progress", "besttrack.ready-to-go.delivery"]);
@@ -212,6 +216,7 @@ export const bestTrackPageExtension: PageBuilderExtension = Object.freeze({
   version: "0.7.0",
   fields: [
     { type: "besttrack.ready-to-go.text", component: ReadyToGoTextField },
+    { type: "besttrack.ready-to-go.recommendation-style", component: RecommendationStyleField, rendersLabel: true },
     { type: "besttrack.ready-to-go.toggle", component: ReadyToGoToggleField },
     { type: READY_TO_GO_INPUT_RADIUS_FIELD, component: ReadyToGoInputRadiusField, rendersLabel: true },
     { type: READY_TO_GO_BUTTON_RADIUS_FIELD, component: ReadyToGoButtonRadiusField, rendersLabel: true },

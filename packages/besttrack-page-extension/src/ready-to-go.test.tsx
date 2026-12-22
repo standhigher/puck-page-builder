@@ -1,10 +1,35 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ReadyToGoRecommendationsBlock, ReadyToGoRuntimeProvider } from "./ready-to-go";
+import { ReadyToGoRecommendationsBlock, ReadyToGoRecommendationsEditor, ReadyToGoRuntimeProvider } from "./ready-to-go";
 import { readyToGoModuleStyle } from "./ready-to-go-module-style";
 import { PackageContents } from "./track-page-display";
 
 describe("Ready-to-go configured recommendations", () => {
+  it.each([["desktop", 4], ["tablet", 3], ["mobile", 2]] as const)("uses the %s canvas width for the grid", (device, columns) => {
+    render(<div className="pb-canvas-frame" data-device={device}>
+      <ReadyToGoRecommendationsEditor blockId="recs" selected={false} onPropsChange={() => {}} displayStyle="grid" products={[{ id: "1", title: "Tote" }]} />
+    </div>);
+    expect(screen.getByLabelText("Recommended products grid")).toHaveStyle({ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` });
+  });
+
+  it.each(["canvas", "web"])("shows eight ordered products in a four-column grid on %s and switches back to the carousel", (mode) => {
+    const products = Array.from({ length: 8 }, (_, i) => ({ id: String(i), title: `Product ${i}`, handle: `product-${i}` }));
+    const view = (displayStyle?: string) => mode === "canvas"
+      ? <ReadyToGoRecommendationsEditor blockId="recs" selected={false} onPropsChange={() => {}} products={products} displayStyle={displayStyle} />
+      : <ReadyToGoRecommendationsBlock products={products} displayStyle={displayStyle} />;
+    const { rerender } = render(view());
+    expect(screen.getByLabelText("Recommended products carousel")).toBeInTheDocument();
+    rerender(view("grid"));
+    expect(screen.queryByLabelText("Recommended products carousel")).toBeNull();
+    const grid = screen.getByLabelText("Recommended products grid");
+    expect(grid).toHaveStyle({ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))" });
+    expect(grid.children).toHaveLength(8);
+    expect(Array.from(grid.querySelectorAll("a"), link => link.pathname)).toEqual(products.map(item => `/products/${item.handle}`));
+    rerender(view("carousel"));
+    expect(screen.queryByLabelText("Recommended products grid")).toBeNull();
+    expect(screen.getByLabelText("Recommended products carousel")).toBeInTheDocument();
+  });
+
   it("updates the shop symbol without changing saved product prices and falls back when cleared", () => {
     const products = [{ id: "gid://shopify/Product/1", title: "Travel tote", price: { amount: 1234, currencyCode: "BDT" } }];
     const preview = (currencySymbol?: string) => (

@@ -8,7 +8,7 @@ import { createPageDocument, migratePageDocument, type PageDocument } from "../.
 import { PageDocumentEditorShell, type PageDocumentEditorShellProps } from "../../puck-page-builder/src/editor/shell/PageDocumentEditorShell";
 import type { DraftSaveInput, PublishActionInput } from "../../puck-page-builder/src/editor/contracts";
 import { ReadyToGoToggleField } from "./ready-to-go";
-import { bestTrackPageExtension } from "./ready-to-go-definition";
+import { bestTrackPageExtension, createReadyToGoSplitTemplate, createReadyToGoTemplate } from "./ready-to-go-definition";
 
 // Keep the real inspector, document history, and persistence; the canvas engine
 // has layout dependencies that jsdom cannot measure.
@@ -22,7 +22,7 @@ vi.mock("@puckeditor/core", () => {
     dispatch: vi.fn(),
     refreshPermissions: vi.fn(),
     getSelectorForId: () => null,
-    selectedItem: { props: { id: "delivery" } }
+    get selectedItem() { return puck.appState.data.content[0] ?? null; }
   };
   return {
     Puck: Object.assign(passthrough, { Layout: passthrough, Preview: () => null }),
@@ -58,6 +58,50 @@ function editor(props: Partial<PageDocumentEditorShellProps> = {}) {
 function carrierToggle() {
   return screen.findByRole("switch", { name: "Show carrier" });
 }
+
+describe("Ready-to-go query inspector", () => {
+  it.each([undefined, "tabs"])("hides Heading for layout %s and preserves saved values", async (queryLayout) => {
+    const initialDocument = createReadyToGoTemplate().create();
+    const query = initialDocument.blocks[0]!;
+    query.props.heading = "Saved title";
+    if (queryLayout) query.props.queryLayout = queryLayout;
+    const onDocumentChange = vi.fn<(document: PageDocument) => void>();
+    render(editor({ initialDocument, onDocumentChange }));
+    fireEvent.change(await screen.findByLabelText("Button label"), { target: { value: "Search" } });
+    expect(screen.queryByLabelText("Heading")).toBeNull();
+    expect(onDocumentChange.mock.lastCall?.[0].blocks[0]!.props).toMatchObject({ heading: "Saved title", submitLabel: "Search" });
+  });
+
+  it("keeps Heading editable for Split", async () => {
+    const initialDocument = createReadyToGoSplitTemplate().create();
+    const onDocumentChange = vi.fn<(document: PageDocument) => void>();
+    render(editor({ initialDocument, onDocumentChange }));
+    const heading = await screen.findByLabelText("Heading");
+    expect(heading).toHaveValue("Track Your Order");
+    fireEvent.change(heading, { target: { value: "Find shipment" } });
+    expect(onDocumentChange.mock.lastCall?.[0].blocks[0]!.props.heading).toBe("Find shipment");
+  });
+});
+
+describe("Ready-to-go recommendation inspector", () => {
+  it.each([createReadyToGoTemplate(), createReadyToGoSplitTemplate()])("switches layouts without changing the selection for $id", async (template) => {
+    const initialDocument = template.create();
+    const block = initialDocument.blocks[3]!;
+    initialDocument.blocks = [block];
+    delete block.props.displayStyle;
+    block.props.products = Array.from({ length: 8 }, (_, i) => ({ id: String(i), title: `Product ${i}` }));
+    const onDocumentChange = vi.fn<(document: PageDocument) => void>();
+    render(editor({ initialDocument, adminLocale: "zh-CN", onDocumentChange }));
+    const carousel = await screen.findByRole("button", { name: "轮播式" });
+    const grid = screen.getByRole("button", { name: "列表式" });
+    expect(carousel).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(grid);
+    expect(grid).toHaveAttribute("aria-pressed", "true");
+    expect(onDocumentChange.mock.lastCall?.[0].blocks[0].props).toEqual({ ...block.props, displayStyle: "grid" });
+    fireEvent.click(carousel);
+    expect(onDocumentChange.mock.lastCall?.[0].blocks[0].props).toEqual({ ...block.props, displayStyle: "carousel" });
+  });
+});
 
 describe("Ready-to-go Carrier inspector toggle", () => {
   it.each<PageDocument["blocks"][number]["props"]>([{}, { textColor: "" }, { textColor: "#cc3366" }])("removes the font color control without rewriting saved settings: %j", async (props) => {

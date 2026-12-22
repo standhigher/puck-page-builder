@@ -1,10 +1,37 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ReadyToGoRecommendationsBlock, ReadyToGoRecommendationsEditor, ReadyToGoRuntimeProvider } from "./ready-to-go";
 import { readyToGoModuleStyle } from "./ready-to-go-module-style";
 import { PackageContents } from "./track-page-display";
 
 describe("Ready-to-go configured recommendations", () => {
+  it.each(["carousel", "grid"])("only reveals the full title when it exceeds two lines in the %s", (displayStyle) => {
+    const title = "Studio headphones with active noise cancellation and Bluetooth for travel";
+    const view = (name: string) => <ReadyToGoRecommendationsBlock displayStyle={displayStyle} products={[{ id: "1", title: name, handle: "headphones" }]} />;
+    const { rerender } = render(view("Headphones"));
+    const label = screen.getByText("Headphones");
+    expect(label.style.webkitLineClamp).toBe("2");
+    expect(label).toHaveStyle({ overflow: "hidden", overflowWrap: "anywhere" });
+    fireEvent.mouseEnter(label);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.mouseLeave(label);
+
+    // jsdom 不执行排版，模拟三行标题被裁成两行。
+    Object.defineProperties(label, { clientHeight: { value: 40 }, scrollHeight: { value: 60 } });
+    rerender(view(title));
+    fireEvent.mouseEnter(label);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(title);
+    fireEvent.mouseLeave(label);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+
+    const link = screen.getByRole("link");
+    fireEvent.focus(link);
+    expect(link).toHaveAttribute("aria-describedby", screen.getByRole("tooltip").id);
+    fireEvent.keyDown(link, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(link).toHaveAttribute("href", `${window.location.origin}/products/headphones`);
+  });
+
   it.each([2, 8])("keeps %i mobile carousel products in one row with two cards per view", (count) => {
     const products = Array.from({ length: count }, (_, i) => ({ id: String(i), title: `Product ${i}` }));
     render(<div className="pb-canvas-frame" data-device="mobile">

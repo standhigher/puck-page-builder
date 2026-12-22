@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- Shared visual primitives intentionally export components and token-aware helpers. */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Autoplay from "embla-carousel-autoplay";
 import useEmblaCarousel from "embla-carousel-react";
 import type { ReadyToGoOrderItem, ReadyToGoRecommendation, ReadyToGoTrackingEvent, ReadyToGoTrackingStep } from "./ready-to-go";
@@ -339,21 +339,76 @@ export function PackageContents({ items }: { items: ReadyToGoOrderItem[] }) {
   </div>;
 }
 
+// 轮播两端可能只露出部分卡片，按实际可见边界把浮窗移回视口内。
+function alignRecommendationTooltip(tooltip: HTMLSpanElement | null) {
+  const viewport = tooltip?.closest(".bt-recommendation-carousel");
+  if (!tooltip || !viewport) return;
+  const bounds = viewport.getBoundingClientRect();
+  const rect = tooltip.getBoundingClientRect();
+  if (!rect.width) return;
+  const offset = Math.max(bounds.left - rect.left, Math.min(0, bounds.right - rect.right));
+  if (offset) tooltip.style.translate = `${offset / rect.width * 100}% 0`;
+}
+
 function RecommendationCard({ item }: { item: ReadyToGoRecommendation }) {
   const { currencySymbol } = useTrackingRuntime();
   const href = safeHref(item.href);
   const displayPrice = item.displayPrice ?? formatRecommendationPrice(item.price, currencySymbol);
+  const titleRef = useRef<HTMLParagraphElement>(null);
+  const tooltipId = useId();
+  const [truncated, setTruncated] = useState(false);
+  const [showTitle, setShowTitle] = useState(false);
+
+  useEffect(() => {
+    const title = titleRef.current;
+    if (!title) return;
+    const measure = () => setTruncated(title.scrollHeight > title.clientHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(title);
+    return () => observer.disconnect();
+  }, [item.title]);
+
+  const open = truncated && showTitle;
+  useEffect(() => {
+    const doc = titleRef.current?.ownerDocument;
+    if (!open || !doc) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowTitle(false);
+    };
+    doc.addEventListener("keydown", dismiss);
+    return () => doc.removeEventListener("keydown", dismiss);
+  }, [open]);
+
+  const focusProps = {
+    onFocus: () => setShowTitle(true),
+    onBlur: () => setShowTitle(false),
+    "aria-describedby": open ? tooltipId : undefined
+  };
   const card = <>
     <div style={{ width: "100%", aspectRatio: "1", boxSizing: "border-box", borderRadius: "var(--pb-image-radius, 8px)", border: "1px solid #E3E3E3", overflow: "hidden", background: "#fff" }}>
       <ProductImage src={item.imageUrl} alt={item.title} size="100%" />
     </div>
-    <div style={{ padding: "12px 8px", textAlign: "center", fontSize: 14 }}>
-      <p style={{ margin: 0, color: "var(--bt-module-text-color, #334155)" }}>{item.title}</p>
+    <div style={{ padding: "6px 8px 12px", textAlign: "center", fontSize: 14, containerType: "inline-size" }}>
+      <div style={{ position: "relative", paddingTop: 6 }} onMouseEnter={() => setShowTitle(true)} onMouseLeave={() => setShowTitle(false)}>
+        <p ref={titleRef} {...(!href && truncated ? { ...focusProps, tabIndex: 0 } : {})}
+          style={{ margin: 0, color: "var(--bt-module-text-color, #334155)", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", overflowWrap: "anywhere" }}>
+          {item.title}
+        </p>
+        {/* 浮窗覆盖上方的方形商品图，限制高度以免被轮播视口裁掉。 */}
+        {open && <span ref={alignRecommendationTooltip} id={tooltipId} role="tooltip" style={{
+          position: "absolute", bottom: "100%", left: "50%", transform: "translateX(-50%)", zIndex: 30,
+          width: "max-content", maxWidth: "100%", maxHeight: "100cqw", boxSizing: "border-box", overflowY: "auto",
+          padding: "8px 10px", borderRadius: 6, background: "#0f172a", color: "#fff", boxShadow: "0 12px 28px rgba(15, 23, 42, 0.18)",
+          fontSize: 12, fontWeight: 500, lineHeight: 1.35, whiteSpace: "normal", overflowWrap: "anywhere"
+        }}>{item.title}</span>}
+      </div>
       {displayPrice ? <p style={{ margin: "4px 0 0", fontWeight: 600, color: "var(--bt-module-text-color, #0f172a)" }}>{displayPrice}</p> : null}
       {item.description ? <p style={{ margin: "4px 0 0", color: "var(--bt-module-text-color, #64748b)", fontSize: 13 }}>{item.description}</p> : null}
     </div>
   </>;
-  return href ? <a href={href} style={{ display: "block", width: "100%", textDecoration: "none", color: "inherit" }}>{card}</a> : <div>{card}</div>;
+  return href ? <a href={href} {...focusProps} style={{ display: "block", width: "100%", textDecoration: "none", color: "inherit" }}>{card}</a> : <div>{card}</div>;
 }
 
 const recommendationGridStyles = `

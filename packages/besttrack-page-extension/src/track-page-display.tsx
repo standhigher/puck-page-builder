@@ -339,14 +339,13 @@ export function PackageContents({ items }: { items: ReadyToGoOrderItem[] }) {
   </div>;
 }
 
-function RecommendationCard({ item, grid = false }: { item: ReadyToGoRecommendation; grid?: boolean }) {
+function RecommendationCard({ item }: { item: ReadyToGoRecommendation }) {
   const { currencySymbol } = useTrackingRuntime();
-  const size = grid ? "100%" : 262;
   const href = safeHref(item.href);
   const displayPrice = item.displayPrice ?? formatRecommendationPrice(item.price, currencySymbol);
   const card = <>
-    <div style={{ width: size, height: grid ? "auto" : size, ...(grid && { aspectRatio: "1", boxSizing: "border-box" }), maxWidth: "100%", borderRadius: "var(--pb-image-radius, 8px)", border: "1px solid #E3E3E3", overflow: "hidden", background: "#fff" }}>
-      <ProductImage src={item.imageUrl} alt={item.title} size={size} />
+    <div style={{ width: "100%", aspectRatio: "1", boxSizing: "border-box", borderRadius: "var(--pb-image-radius, 8px)", border: "1px solid #E3E3E3", overflow: "hidden", background: "#fff" }}>
+      <ProductImage src={item.imageUrl} alt={item.title} size="100%" />
     </div>
     <div style={{ padding: "12px 8px", textAlign: "center", fontSize: 14 }}>
       <p style={{ margin: 0, color: "var(--bt-module-text-color, #334155)" }}>{item.title}</p>
@@ -354,7 +353,7 @@ function RecommendationCard({ item, grid = false }: { item: ReadyToGoRecommendat
       {item.description ? <p style={{ margin: "4px 0 0", color: "var(--bt-module-text-color, #64748b)", fontSize: 13 }}>{item.description}</p> : null}
     </div>
   </>;
-  return href ? <a href={href} style={{ display: "block", width: size, maxWidth: "100%", textDecoration: "none", color: "inherit" }}>{card}</a> : <div style={{ width: size, maxWidth: "100%" }}>{card}</div>;
+  return href ? <a href={href} style={{ display: "block", width: "100%", textDecoration: "none", color: "inherit" }}>{card}</a> : <div>{card}</div>;
 }
 
 const recommendationGridStyles = `
@@ -381,10 +380,32 @@ export function RecommendationCards({ items, grid = false }: { items: ReadyToGoR
   return <>
     <style>{recommendationGridStyles}</style>
     <div className="bt-recommendation-grid" aria-label="Recommended products grid">
-      {items.map((item) => <RecommendationCard key={item.id} item={item} grid />)}
+      {items.map((item) => <RecommendationCard key={item.id} item={item} />)}
     </div>
   </>;
 }
+
+// 轨道补回末张卡片的右内边距，使两张卡片之间只留一个间隔。
+const mobileCarouselStyles = (scope: string) => `
+${scope} .bt-recommendation-carousel { margin-inline: 0; }
+${scope} .bt-recommendation-track { margin-right: -12px; }
+${scope} .bt-recommendation-slide { flex-basis: 50%; padding-right: 12px; }
+`;
+
+const recommendationCarouselStyles = `
+.bt-recommendation-carousel { position: relative; margin-inline: min(48px, 4%); }
+.bt-recommendation-track { display: flex; flex-wrap: nowrap; }
+.bt-recommendation-slide {
+  flex: 0 0 286px;
+  min-width: 0;
+  padding-right: 24px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+${mobileCanvas} .bt-recommendation-arrow { display: none !important; }
+@media (max-width: 640px) { ${mobileCarouselStyles("")} }
+${mobileCarouselStyles(mobileCanvas)}
+`;
 
 function RecommendationCarousel({ items }: { items: ReadyToGoRecommendation[] }) {
   // 保留 Ready-to-go 的轮播规则：每 3 秒前进一项，悬停暂停；拖动或点击不会永久关闭自动播放。
@@ -448,12 +469,12 @@ function RecommendationCarousel({ items }: { items: ReadyToGoRecommendation[] })
     padding: 0
   };
 
-  return <div aria-label="Recommended products carousel" style={{ position: "relative", marginLeft: "min(48px, 4%)", marginRight: "min(48px, 4%)" }}>
-    <style>{`${mobileCanvas} .bt-recommendation-arrow { display: none !important; }`}</style>
+  return <div className="bt-recommendation-carousel" aria-label="Recommended products carousel">
+    <style>{recommendationCarouselStyles}</style>
     {!hideButtons && canScrollPrev ? <button className="bt-recommendation-arrow" type="button" aria-label="Previous" onClick={() => emblaApi?.scrollPrev()} style={{ ...buttonStyle, left: -40 }}>{arrow("15 18 9 12 15 6")}</button> : null}
     <div ref={emblaRef} style={{ overflow: "hidden" }}>
-      <div style={{ display: "flex" }}>
-        {items.map((item) => <div key={item.id} style={{ flex: "0 0 286px", minWidth: 0, paddingRight: 24, boxSizing: "border-box" }}>
+      <div className="bt-recommendation-track">
+        {items.map((item) => <div key={item.id} className="bt-recommendation-slide">
           <RecommendationCard item={item} />
         </div>)}
       </div>

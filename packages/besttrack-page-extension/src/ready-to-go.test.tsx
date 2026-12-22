@@ -5,6 +5,20 @@ import { readyToGoModuleStyle } from "./ready-to-go-module-style";
 import { PackageContents } from "./track-page-display";
 
 describe("Ready-to-go configured recommendations", () => {
+  it.each([2, 8])("keeps %i mobile carousel products in one row with two cards per view", (count) => {
+    const products = Array.from({ length: count }, (_, i) => ({ id: String(i), title: `Product ${i}` }));
+    render(<div className="pb-canvas-frame" data-device="mobile">
+      <ReadyToGoRecommendationsEditor blockId="recs" selected={false} onPropsChange={() => {}} products={products} />
+    </div>);
+    const carousel = screen.getByLabelText("Recommended products carousel");
+    const track = carousel.querySelector(".bt-recommendation-track")!;
+    expect(track).toHaveStyle({ display: "flex", flexWrap: "nowrap", marginRight: "-12px" });
+    expect(track.children).toHaveLength(count);
+    for (const slide of track.children) {
+      expect(slide).toHaveStyle({ flexBasis: "50%", paddingRight: "12px" });
+    }
+  });
+
   it.each([["desktop", 4], ["tablet", 3], ["mobile", 2]] as const)("uses the %s canvas width for the grid", (device, columns) => {
     render(<div className="pb-canvas-frame" data-device={device}>
       <ReadyToGoRecommendationsEditor blockId="recs" selected={false} onPropsChange={() => {}} displayStyle="grid" products={[{ id: "1", title: "Tote" }]} />

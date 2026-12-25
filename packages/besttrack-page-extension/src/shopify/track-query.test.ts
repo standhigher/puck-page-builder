@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { SUPPORTED_LOCALES } from "../i18n/locales";
 import {
   buildShopifyRecommendPayload,
   buildShopifyTrackQueryPayload,
@@ -59,6 +60,24 @@ describe("Shopify Track Page query helpers", () => {
       tracking_number: "",
       lang: "EN"
     });
+  });
+
+  it("uses the current language for both lookup modes after each language change", async () => {
+    const post = vi.fn().mockResolvedValue({ code: 0, data: { mileStoneList: [transitMilestone] } });
+    let selected = SUPPORTED_LOCALES[0];
+    const query = createShopifyTrackQuery({ post, locale: () => selected, retries: 0 });
+    for (const code of SUPPORTED_LOCALES) {
+      selected = code;
+      await query({ mode: "tracking", trackingNumber: "BT-2048" });
+      expect(post).toHaveBeenLastCalledWith(expect.stringMatching(/^\/track\/query\?/), {
+        lang: code, tracking_number: "BT-2048", order_number: "", email: ""
+      });
+      await query({ mode: "order", orderNumber: "#2048", email: "buyer@example.test" });
+      expect(post).toHaveBeenLastCalledWith(expect.stringMatching(/^\/track\/query\?/), {
+        lang: code, tracking_number: "", order_number: "#2048", email: "buyer@example.test"
+      });
+    }
+    expect(post).toHaveBeenCalledTimes(SUPPORTED_LOCALES.length * 2);
   });
 
   it("prefixes Track Page paths the way the original App Proxy helper did", () => {

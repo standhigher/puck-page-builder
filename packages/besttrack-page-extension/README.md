@@ -44,9 +44,12 @@ preview of the same runtime, not an editor-only toggle.
 Default is **`EN`**. Resolution order is `?lang=`, then `bestrack_locale`,
 then English. `resolveInitialLocale(fallbackLocale)` lets a host supply the
 last fallback; `normalizeLocale` maps browser tags to supported codes. The
-package does not read `navigator.language` itself. The menu lists the
-original Track Page locales: `EN`, `ZH-HANS`, `FR`, `ES`, `DE`, `PT-BR`,
-`IT`, `ID`, `VI`, `TH`.
+package does not read `navigator.language` itself. The editor and storefront menus share
+22 language options. The `/admin` entry exports the ordered
+`SUPPORTED_LOCALES` list for hosts that display localized language names.
+Chinese is available in Simplified Chinese (`ZH-HANS`) only. The query
+body preserves separate `PT-BR` / `PT-PT` and `NO` / `NB` codes. Both
+Norwegian options use Bokmål interface text.
 
 Hosts that fetch a default-language policy can pass a stable
 `loadInitialLocale: (signal: AbortSignal) => Promise<Locale>` to the provider.

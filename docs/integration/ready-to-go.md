@@ -134,7 +134,7 @@ Shopify Demo 的 `/page-builder` 已包含该模板的编辑器和 Consumer WebR
 
 ## 物流语言
 
-进度卡运单号右侧的 Translate updates 与 Branded / Sales 共用同一份 Runtime `locale`；移动端，或单号与语言入口同一行放不下时，改到运单号正上方。画布预览和正式查单页都走这套 Runtime，不是只在画布里切换。默认英文；列表为原 Track Page 的 10 种语言。切换后会持久化、同步 URL，并在已有成功结果时按新 `lang` 原地重查，不把时间线切到 loading。英文默认标题显示时走词典、不写回文档；商家改过的标题保持原文。编辑器 `adminLocale` 与 `PageDocument.settings.locale` 不参与这次切换。规则与宿主注意项见 [Translate updates](./translate-updates.md)。
+进度卡运单号右侧的 Translate updates 与 Branded / Sales 共用同一份 Runtime `locale`；移动端，或单号与语言入口同一行放不下时，改到运单号正上方。画布预览和正式查单页都走这套 Runtime，不是只在画布里切换。默认英文；菜单提供 22 个语言选项。切换后会持久化、同步 URL，并在已有成功结果时按新 `lang` 原地重查，不把时间线切到 loading。英文默认标题显示时走词典、不写回文档；商家改过的标题保持原文。编辑器 `adminLocale` 与 `PageDocument.settings.locale` 不参与这次切换。规则与宿主注意项见 [Translate updates](./translate-updates.md)。
 
 ## 响应式与样式隔离
 

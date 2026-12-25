@@ -1,20 +1,13 @@
-import type { Locale } from './locales'
+import { toHtmlLocale, type Locale } from './locales'
 
 type DateTimeFormatOptions = {
   timeZone?: string
 }
 
-const localeMap: Record<Locale, string> = {
+// 沿用原有地区格式，其他语言用菜单对应的 BCP 47 标签。
+const dateLocales: Partial<Record<Locale, string>> = {
   EN: 'en-US',
   'ZH-HANS': 'zh-CN',
-  FR: 'fr-FR',
-  ES: 'es-ES',
-  DE: 'de-DE',
-  'PT-BR': 'pt-BR',
-  IT: 'it-IT',
-  ID: 'id-ID',
-  VI: 'vi-VN',
-  TH: 'th-TH',
 }
 
 const tryParseDate = (time: string) => {
@@ -33,7 +26,7 @@ const tryParseDate = (time: string) => {
 const getFormatter = (
   locale: Locale,
   options: Intl.DateTimeFormatOptions & DateTimeFormatOptions,
-) => new Intl.DateTimeFormat(localeMap[locale], options)
+) => new Intl.DateTimeFormat(dateLocales[locale] ?? toHtmlLocale(locale), options)
 
 export function formatTrackingDateLabel(
   time: string,

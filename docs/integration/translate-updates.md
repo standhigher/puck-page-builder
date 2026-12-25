@@ -25,9 +25,9 @@ Translate updates **不是只在画布里切换**。编辑器画布和已发布�
 
 ## 支持的语言
 
-与原 Track Page 相同，大写规范码：
+编辑器和店面共用以下 22 个语言码，宿主可从扩展包的 `/admin` 入口读取有序清单 `SUPPORTED_LOCALES`。
 
-`EN`、`ZH-HANS`、`FR`、`ES`、`DE`、`PT-BR`、`IT`、`ID`、`VI`、`TH`
+`EN`、`ZH-HANS`、`FR`、`ES`、`DE`、`PT-BR`、`IT`、`ID`、`VI`、`TH`、`CS`、`DA`、`NL`、`FI`、`JA`、`KO`、`NO`、`NB`、`PL`、`PT-PT`、`SV`、`TR`
 
 默认 **`EN`**。解析顺序：
 
@@ -35,7 +35,7 @@ Translate updates **不是只在画布里切换**。编辑器画布和已发布�
 2. `localStorage` 键 `bestrack_locale`
 3. 回退英文
 
-包不读取浏览器 `navigator.language`。公开的 `normalizeLocale` 可将 `zh-CN`、`zh-SG`、`zh-Hans-CN`、`fr-FR` 等别名规范成上表码；不将 `zh-TW`、`zh-Hant` 等繁体标签映射到简体。`resolveInitialLocale(fallbackLocale = "EN")` 保留 URL、存储优先，最后使用宿主给定的回退语言；存储不可访问时仍可回退。
+包不读取浏览器 `navigator.language`。公开的 `normalizeLocale` 可将 `zh-CN`、`zh-SG`、`zh-Hans-CN`、`fr-FR` 等别名规范成上表码；中文仅支持简体。`zh-TW`、`zh-HK`、`zh-MO` 与 `zh-Hant` 按不支持的标签处理。`pt-PT` 使用 `PT-PT`，`pt` 与 `pt-BR` 使用 `PT-BR`。`NO` 与 `NB` 共用书面挪威语文案，手选偏好和请求语言码分别保留。`resolveInitialLocale(fallbackLocale = "EN")` 保留 URL、存储优先，最后使用宿主给定的回退语言；存储不可访问时仍可回退。
 
 ## 异步默认语言
 
@@ -61,7 +61,7 @@ return resolveInitialLocale(
 - 视口宽度 **≤640px**：地球图标 + 短文案「Translate」，隐藏箭头。短文案用视口 media query，不用配送栏的容器查询（桌面配送栏本身已 ≤500px）。
 - 读屏名称始终是完整的 「Translate updates」（或当前语言对应完整句）。
 
-列表列出全部 10 种语言，当前项带选中标记。
+列表列出全部 22 个语言选项，当前项带选中标记。
 
 ## 切换后 Runtime 做什么
 
@@ -113,7 +113,7 @@ Shopify Track Page 后端继续注入 `transport.post` 即可，无需为语言�
 
 ## 验证
 
-- 默认英文；菜单列出 10 种语言。
+- 默认英文；菜单列出 22 个语言选项。
 - 切到简体中文后标题变为「物流详情」，`localStorage` 与 URL 为 `ZH-HANS`。
 - 已有成功结果时切换语言，时间线不闪没；`transport` 重查带上新的 `lang`。
 - 商家改过的 Shipping Details 标题不随语言替换。

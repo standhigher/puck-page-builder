@@ -27,8 +27,21 @@ describe('locale helpers', () => {
       'ID',
       'VI',
       'TH',
+      'CS',
+      'DA',
+      'NL',
+      'FI',
+      'JA',
+      'KO',
+      'NO',
+      'NB',
+      'PL',
+      'PT-PT',
+      'SV',
+      'TR',
     ])
-    expect(localeOptions).toHaveLength(10)
+    expect(localeOptions.map(({ code }) => code)).toEqual(SUPPORTED_LOCALES)
+    expect(new Set(localeOptions.map(({ label }) => label)).size).toBe(22)
     expect(LOCALE_STORAGE_KEY).toBe('bestrack_locale')
   })
 
@@ -38,9 +51,16 @@ describe('locale helpers', () => {
     expect(normalizeLocale('zh-CN')).toBe('ZH-HANS')
     expect(normalizeLocale('zh-SG')).toBe('ZH-HANS')
     expect(normalizeLocale('zh-Hans-CN')).toBe('ZH-HANS')
-    expect(normalizeLocale('zh-TW')).toBeNull()
-    expect(normalizeLocale('zh-Hant')).toBeNull()
-    expect(normalizeLocale('zh-HK')).toBeNull()
+    for (const tag of ['zh-TW', 'zh-Hant', 'zh-HK', 'zh-MO', 'zh-Hant-CN', 'ZH-HANT']) {
+      expect(normalizeLocale(tag)).toBeNull()
+    }
+    expect(normalizeLocale('zh_Hans_HK')).toBe('ZH-HANS')
+    expect(normalizeLocale('pt-PT-u-nu-latn')).toBe('PT-PT')
+    expect(normalizeLocale(' pt_pt ')).toBe('PT-PT')
+    expect(normalizeLocale('no-NO')).toBe('NO')
+    expect(normalizeLocale('nb-NO')).toBe('NB')
+    expect(normalizeLocale('nn-NO')).toBeNull()
+    expect(normalizeLocale('not a tag')).toBeNull()
     expect(normalizeLocale('en-GB')).toBe('EN')
     expect(normalizeLocale('fr-CA')).toBe('FR')
     expect(normalizeLocale('es-MX')).toBe('ES')
@@ -51,6 +71,11 @@ describe('locale helpers', () => {
     expect(normalizeLocale('id-ID')).toBe('ID')
     expect(normalizeLocale('vi-VN')).toBe('VI')
     expect(normalizeLocale('th-TH')).toBe('TH')
+  })
+
+  it.each(SUPPORTED_LOCALES)('round-trips the browser tag and query code for %s', (code) => {
+    expect(normalizeLocale(toHtmlLocale(code))).toBe(code)
+    expect(normalizeLocale(code)).toBe(code)
   })
 
   it('falls back to english when no locale is available', () => {

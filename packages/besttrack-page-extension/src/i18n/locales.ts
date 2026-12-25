@@ -1,17 +1,32 @@
-export const SUPPORTED_LOCALES = [
-  'EN',
-  'ZH-HANS',
-  'FR',
-  'ES',
-  'DE',
-  'PT-BR',
-  'IT',
-  'ID',
-  'VI',
-  'TH',
-] as const
+// 语言码用于查单、URL 和手选偏好。展示顺序由编辑器、店面菜单和后台说明弹窗共享。
+const languages = {
+  EN: { label: 'English', tag: 'en' },
+  'ZH-HANS': { label: '简体中文', tag: 'zh-Hans' },
+  FR: { label: 'Français', tag: 'fr-FR' },
+  ES: { label: 'Español', tag: 'es-ES' },
+  DE: { label: 'Deutsch', tag: 'de-DE' },
+  'PT-BR': { label: 'Português (Brasil)', tag: 'pt-BR' },
+  IT: { label: 'Italiano', tag: 'it-IT' },
+  ID: { label: 'Bahasa Indonesia', tag: 'id-ID' },
+  VI: { label: 'Tiếng Việt', tag: 'vi-VN' },
+  TH: { label: 'ไทย', tag: 'th-TH' },
+  CS: { label: 'Čeština', tag: 'cs-CZ' },
+  DA: { label: 'Dansk', tag: 'da-DK' },
+  NL: { label: 'Nederlands', tag: 'nl-NL' },
+  FI: { label: 'Suomi', tag: 'fi-FI' },
+  JA: { label: '日本語', tag: 'ja-JP' },
+  KO: { label: '한국어', tag: 'ko-KR' },
+  NO: { label: 'Norsk', tag: 'no-NO' },
+  NB: { label: 'Norsk bokmål', tag: 'nb-NO' },
+  PL: { label: 'Polski', tag: 'pl-PL' },
+  'PT-PT': { label: 'Português (Portugal)', tag: 'pt-PT' },
+  SV: { label: 'Svenska', tag: 'sv-SE' },
+  TR: { label: 'Türkçe', tag: 'tr-TR' },
+}
 
-export type Locale = (typeof SUPPORTED_LOCALES)[number]
+export type Locale = keyof typeof languages
+export const SUPPORTED_LOCALES = Object.keys(languages) as readonly Locale[]
+export const LOCALE_STORAGE_KEY = 'bestrack_locale'
 
 export type LocaleOption = {
   code: Locale
@@ -19,20 +34,15 @@ export type LocaleOption = {
   shortLabel: string
 }
 
-export const LOCALE_STORAGE_KEY = 'bestrack_locale'
+export const localeOptions: LocaleOption[] = SUPPORTED_LOCALES.map((code) => ({
+  code,
+  label: languages[code].label,
+  shortLabel: code,
+}))
 
-export const localeOptions: LocaleOption[] = [
-  { code: 'EN', label: 'English', shortLabel: 'EN' },
-  { code: 'ZH-HANS', label: '简体中文', shortLabel: 'ZH-HANS' },
-  { code: 'FR', label: 'Français', shortLabel: 'FR' },
-  { code: 'ES', label: 'Español', shortLabel: 'ES' },
-  { code: 'DE', label: 'Deutsch', shortLabel: 'DE' },
-  { code: 'PT-BR', label: 'Português (Brasil)', shortLabel: 'PT-BR' },
-  { code: 'IT', label: 'Italiano', shortLabel: 'IT' },
-  { code: 'ID', label: 'Bahasa Indonesia', shortLabel: 'ID' },
-  { code: 'VI', label: 'Tiếng Việt', shortLabel: 'VI' },
-  { code: 'TH', label: 'ไทย', shortLabel: 'TH' },
-]
+export function toHtmlLocale(locale: Locale) {
+  return languages[locale].tag
+}
 
 export function isSupportedLocale(value: string | null | undefined): value is Locale {
   return SUPPORTED_LOCALES.includes(value as Locale)
@@ -41,23 +51,26 @@ export function isSupportedLocale(value: string | null | undefined): value is Lo
 export function normalizeLocale(value: string | null | undefined): Locale | null {
   if (!value) return null
 
-  const normalized = value.trim()
-  const canonical = normalized.toUpperCase()
+  const tag = value.trim().replace(/_/g, '-')
+  const canonical = tag.toUpperCase()
   if (isSupportedLocale(canonical)) return canonical
 
-  const lower = normalized.toLowerCase()
-  if (lower === 'zh' || lower === 'zh-cn' || lower === 'zh-sg' || lower === 'zh-hans' || lower.startsWith('zh-hans-')) return 'ZH-HANS'
-  if (lower === 'en' || lower.startsWith('en-')) return 'EN'
-  if (lower === 'fr' || lower.startsWith('fr-')) return 'FR'
-  if (lower === 'es' || lower.startsWith('es-')) return 'ES'
-  if (lower === 'de' || lower.startsWith('de-')) return 'DE'
-  if (lower === 'pt' || lower.startsWith('pt-')) return 'PT-BR'
-  if (lower === 'it' || lower.startsWith('it-')) return 'IT'
-  if (lower === 'id' || lower.startsWith('id-')) return 'ID'
-  if (lower === 'vi' || lower.startsWith('vi-')) return 'VI'
-  if (lower === 'th' || lower.startsWith('th-')) return 'TH'
-
-  return null
+  // URL 和浏览器标签可能带有脚本、地区和 Unicode 扩展，不能只截取前两位。
+  let locale: Intl.Locale
+  try {
+    locale = new Intl.Locale(tag)
+  } catch {
+    return null
+  }
+  const { language, script, region } = locale
+  if (language === 'zh') {
+    if (script) return script === 'Hans' ? 'ZH-HANS' : null
+    if (region === 'CN' || region === 'SG' || locale.baseName === 'zh') return 'ZH-HANS'
+    return null
+  }
+  if (language === 'pt') return region === 'PT' ? 'PT-PT' : 'PT-BR'
+  const code = language.toUpperCase()
+  return isSupportedLocale(code) ? code : null
 }
 
 export function resolveInitialLocale(fallbackLocale: Locale = 'EN'): Locale {
@@ -74,23 +87,6 @@ export function resolveInitialLocale(fallbackLocale: Locale = 'EN'): Locale {
   }
 
   return fallbackLocale
-}
-
-const htmlLocaleMap: Record<Locale, string> = {
-  EN: 'en',
-  'ZH-HANS': 'zh-Hans',
-  FR: 'fr-FR',
-  ES: 'es-ES',
-  DE: 'de-DE',
-  'PT-BR': 'pt-BR',
-  IT: 'it-IT',
-  ID: 'id-ID',
-  VI: 'vi-VN',
-  TH: 'th-TH',
-}
-
-export function toHtmlLocale(locale: Locale) {
-  return htmlLocaleMap[locale]
 }
 
 export function syncLocaleToUrl(locale: Locale) {

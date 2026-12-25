@@ -9,6 +9,7 @@ import { LOCALE_STORAGE_KEY, localeOptions } from "./locales";
 import type { ShopifyTrackPagePost } from "../shopify/track-query";
 import { TrackingRuntimeProvider, useTrackingRuntime } from "../tracking-runtime";
 import type { TrackingPageQuery, TrackingPageQueryResult } from "../tracking-page-runtime";
+import { trackingCopy } from "./storefront-copy";
 import { TranslateUpdatesMenu } from "./translate-updates";
 
 function resultFor(trackingNumber: string, extra: Partial<TrackingPageQueryResult> = {}): TrackingPageQueryResult {
@@ -32,12 +33,41 @@ describe("Translate updates menu", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Translate updates" }));
     expect(screen.getByRole("listbox", { name: "Translate updates" })).toBeInTheDocument();
-    expect(screen.getAllByRole("option")).toHaveLength(localeOptions.length);
+    expect(screen.getAllByRole("option")).toHaveLength(22);
+    expect(screen.getByRole("option", { name: "简体中文" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "繁體中文" })).not.toBeInTheDocument();
     expect(screen.getByRole("option", { name: "English" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("option", { name: "English" })).toHaveClass("bt-translate-updates__option");
     for (const option of localeOptions) {
       expect(screen.getByRole("option", { name: option.label })).toBeInTheDocument();
     }
+  });
+
+  it("switches all 22 languages in the editor without writing translated headings to the document", () => {
+    const onPropsChange = vi.fn();
+    render(<TrackingRuntimeProvider>
+      <ReadyToGoProgressEditor blockId="progress" selected={false} onPropsChange={onPropsChange} />
+      <ReadyToGoDeliveryEditor heading="Shipping Details" contentsHeading="Package Contents" carrierHeading="Merchant carrier" blockId="delivery" selected={false} onPropsChange={onPropsChange} />
+    </TrackingRuntimeProvider>);
+
+    const trigger = screen.getByRole("button", { name: "Translate updates" });
+    for (const { code, label } of localeOptions) {
+      fireEvent.click(trigger);
+      const list = screen.getByRole("listbox");
+      fireEvent.click(within(list).getByText(label));
+      const copy = trackingCopy(code);
+      expect(Object.keys(copy)).toEqual(Object.keys(trackingCopy("EN")));
+      expect(Object.values(copy).every((text) => text.trim())).toBe(true);
+      expect(trigger).toHaveAccessibleName(copy.translateUpdates);
+      expect(screen.getByRole("heading", { name: copy.shippingDetails })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Merchant carrier" })).toBeInTheDocument();
+      if (code !== "EN") {
+        expect(copy).not.toBe(trackingCopy("EN"));
+        expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe(code);
+        expect(new URLSearchParams(window.location.search).get("lang")).toBe(code);
+      }
+    }
+    expect(onPropsChange).not.toHaveBeenCalled();
   });
 
   it("sits with the tracking number in the progress editor preview", () => {

@@ -4,6 +4,9 @@ import es from "./admin-messages/es.json";
 import pt from "./admin-messages/pt.json";
 import fr from "./admin-messages/fr.json";
 
+// 后台说明弹窗使用买家页面的语言清单，编辑器界面仍使用独立的 adminLocale。
+export { SUPPORTED_LOCALES } from "./i18n/locales";
+
 export type BestTrackAdminLocale = "en" | "zh-CN" | "es" | "pt" | "fr";
 export type BestTrackAdminMessageKey = keyof typeof en;
 export type BestTrackAdminMessageValues = Readonly<Record<string, string | number>>;

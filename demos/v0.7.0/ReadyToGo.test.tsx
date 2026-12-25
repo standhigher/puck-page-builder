@@ -545,7 +545,7 @@ describe("V0.7.0 Ready-to-go", () => {
     expect(screen.getByText("Sep 22 - Sep 24")).toBeVisible();
     const estimatedDelivery = screen.getByLabelText("Est. Delivery");
     expect(estimatedDelivery).toHaveStyle({ width: "auto", backgroundColor: "#eaf4ff" });
-    expect(estimatedDelivery.getAttribute("style")).toContain("max(0px, calc(50% / 5 - var(--bt-progress-icon, 44px) / 2))");
+    expect(estimatedDelivery.getAttribute("style")).toContain("max(0px, calc(var(--bt-track-inset, 50% / 5) - var(--bt-progress-icon, 44px) / 2))");
     expect(screen.getByText("Est. Delivery")).toBeVisible();
     expect(screen.getByText("Estimated time may update as tracking progresses.")).toBeVisible();
   });
